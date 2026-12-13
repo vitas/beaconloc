@@ -38,10 +38,10 @@ public class ManifestComplianceTest {
         assertTrue("Missing BLUETOOTH_SCAN", perms.contains(Manifest.permission.BLUETOOTH_SCAN));
         assertTrue("Missing BLUETOOTH_CONNECT", perms.contains(Manifest.permission.BLUETOOTH_CONNECT));
         assertTrue("Missing ACCESS_FINE_LOCATION", perms.contains(Manifest.permission.ACCESS_FINE_LOCATION));
-        assertTrue("Missing FOREGROUND_SERVICE", perms.contains(Manifest.permission.FOREGROUND_SERVICE));
-        assertTrue("Missing FOREGROUND_SERVICE_LOCATION", perms.contains(Manifest.permission.FOREGROUND_SERVICE_LOCATION));
         assertTrue("Missing POST_NOTIFICATIONS", perms.contains(Manifest.permission.POST_NOTIFICATIONS));
 
+        assertFalse("Must NOT declare FOREGROUND_SERVICE on no-fgs branch", perms.contains(Manifest.permission.FOREGROUND_SERVICE));
+        assertFalse("Must NOT declare FOREGROUND_SERVICE_LOCATION on no-fgs branch", perms.contains(Manifest.permission.FOREGROUND_SERVICE_LOCATION));
         assertFalse("Must NOT declare ACCESS_BACKGROUND_LOCATION", perms.contains(Manifest.permission.ACCESS_BACKGROUND_LOCATION));
         assertFalse("Must NOT declare SYSTEM_ALERT_WINDOW", perms.contains(Manifest.permission.SYSTEM_ALERT_WINDOW));
     }
@@ -64,8 +64,8 @@ public class ManifestComplianceTest {
         assertNotNull("BeaconService must be present in merged manifest", beaconService);
         assertFalse("BeaconService must not be exported", beaconService.exported);
         assertTrue(
-                "BeaconService must include FOREGROUND_SERVICE_TYPE_LOCATION",
-                (beaconService.getForegroundServiceType() & ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) != 0
+                "BeaconService must NOT declare FOREGROUND_SERVICE_TYPE_LOCATION on no-fgs branch",
+                (beaconService.getForegroundServiceType() & ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) == 0
         );
     }
 

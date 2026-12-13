@@ -100,25 +100,26 @@ public class ForegroundServiceLifecycleIntegrationTest {
     }
 
     @Test
-    public void fgsStartsEvenWhenUiConsumerIsBound() {
+    public void scheduledMonitoringStartsWithoutForegroundServiceNotificationWhenUiConsumerIsBound() {
         app.registerUiConsumer(uiConsumer);
         assertTrue("Precondition: UI consumer should be bound", beaconManager.isBound(uiConsumer));
 
         app.syncForegroundScanningState(true);
 
-        assertTrue("FGS scanning must be active", app.isForegroundScanningActive());
-        assertNotNull(
-                "AltBeacon foreground service notification must be configured even when UI consumer was bound",
+        assertTrue("Scheduled region monitoring must be active", app.isForegroundScanningActive());
+        assertNull(
+                "Foreground service notification must NOT be configured on no-fgs branch",
                 beaconManager.getForegroundServiceNotification()
         );
-        assertTrue("UI consumer should remain registered after FGS configuration", app.isUiConsumerRegistered(uiConsumer));
+        assertTrue("UI consumer should remain registered after sync", app.isUiConsumerRegistered(uiConsumer));
     }
 
     @Test
-    public void stopScanReceiver_stopsFgsAndClearsNotificationWhenUiConsumerUnboundOnStop() {
+    public void stopScanReceiver_stopsMonitoringWhenUiConsumerUnboundOnStop() {
         app.registerUiConsumer(uiConsumer);
         app.syncForegroundScanningState(true);
-        assertNotNull(beaconManager.getForegroundServiceNotification());
+        assertTrue(app.isForegroundScanningActive());
+        assertNull(beaconManager.getForegroundServiceNotification());
 
         // App moves to background -> ScanFragment.onStop() unregisters UI consumer
         app.unregisterUiConsumer(uiConsumer);
@@ -128,9 +129,6 @@ public class ForegroundServiceLifecycleIntegrationTest {
 
         assertFalse(PreferencesUtil.isBackgroundScan(app));
         assertFalse(app.isForegroundScanningActive());
-        assertNull(
-                "Foreground service notification must be cleared when Stop is tapped",
-                beaconManager.getForegroundServiceNotification()
-        );
+        assertNull(beaconManager.getForegroundServiceNotification());
     }
 }

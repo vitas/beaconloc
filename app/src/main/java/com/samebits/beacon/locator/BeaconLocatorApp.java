@@ -278,27 +278,21 @@ public class BeaconLocatorApp extends Application implements BootstrapNotifier, 
     }
 
     private void startOrUpdateForegroundScanning(List<Region> enabledRegions) {
-        boolean foregroundPref = PreferencesUtil.isForegroundScan(this);
-        boolean notificationConfigured = !foregroundPref || mBeaconManager.getForegroundServiceNotification() != null;
-        if (mForegroundScanningActive && mRegions.equals(enabledRegions) && notificationConfigured) {
+        if (mForegroundScanningActive && mRegions.equals(enabledRegions)) {
             return;
         }
 
         List<BeaconConsumer> reboundConsumers = unbindUiConsumersTemporarily();
         try {
             disableRegions();
-            if (foregroundPref) {
-                startScanAsForegroundService();
-            } else {
-                stopScanAsForegroundService();
-            }
+            stopScanAsForegroundService();
             mRegions = new ArrayList<>(enabledRegions);
             if (!mRegions.isEmpty()) {
                 mRegionBootstrap = new RegionBootstrap(this, mRegions);
                 mForegroundScanningActive = true;
             }
         } catch (SecurityException | IllegalStateException e) {
-            Log.w(Constants.TAG, "Unable to start foreground beacon scanning", e);
+            Log.w(Constants.TAG, "Unable to start scheduled beacon monitoring", e);
             mForegroundScanningActive = false;
         } finally {
             rebindUiConsumers(reboundConsumers);
@@ -346,67 +340,20 @@ public class BeaconLocatorApp extends Application implements BootstrapNotifier, 
     }
 
     public void startScanAsForegroundService() {
-
-        Log.d(Constants.TAG, "Init: Enable as foreground service scan");
-
-        if (mBeaconManager == null || mBeaconManager.isAnyConsumerBound()) {
-            Log.w(Constants.TAG, "Cannot start scan in foreground mode, beacon manager is bound");
-            return;
-        }
-
-        if (!PermissionUtils.hasScanPermissions(this)) {
-            Log.w(Constants.TAG, "Cannot start scan in foreground mode without scan permissions");
-            return;
-        }
-
-        NotificationBuilder notificationBuilder = new NotificationBuilder(this);
-
-        PendingIntent notificationIntent = PendingIntent.getActivity(
-                this,
-                0,
-                new Intent(this, MainNavigationActivity.class),
-                PermissionUtils.pendingIntentImmutableFlags(PendingIntent.FLAG_UPDATE_CURRENT)
-        );
-
-        Intent stopIntent = new Intent(this, StopScanReceiver.class);
-        stopIntent.setAction(Constants.ACTION_STOP_FOREGROUND_SCAN);
-        PendingIntent stopPendingIntent = PendingIntent.getBroadcast(
-                this,
-                1,
-                stopIntent,
-                PermissionUtils.pendingIntentImmutableFlags(PendingIntent.FLAG_UPDATE_CURRENT)
-        );
-
-        notificationBuilder.createNotificationService(
-                getString(R.string.text_scan_foreground_service),
-                notificationIntent,
-                stopPendingIntent
-        );
-
-        try {
-            mBeaconManager.enableForegroundServiceScanning(
-                    notificationBuilder.getBuilder().build(),
-                    Constants.FOREGROUND_NOTIFICATION_ID
-            );
-            mBeaconManager.setEnableScheduledScanJobs(false);
-        } catch (SecurityException | IllegalStateException e) {
-            Log.w(Constants.TAG, "Failed to enable foreground service scanning", e);
-        }
+        // Foreground service scanning disabled on release/no-fgs-1.3.1 branch;
+        // AltBeacon uses ScanJob (JobScheduler) without FOREGROUND_SERVICE_LOCATION.
+        Log.d(Constants.TAG, "Foreground service scanning disabled; using AltBeacon ScanJob");
     }
 
     public void stopScanAsForegroundService() {
-
-        Log.d(Constants.TAG, "Init: Disable as foreground service scan");
-
         if (mBeaconManager == null || mBeaconManager.isAnyConsumerBound()) {
-            Log.w(Constants.TAG, "Cannot stop scan in foreground mode, beacon manager is bound");
             return;
         }
-
         try {
             mBeaconManager.disableForegroundServiceScanning();
+            mBeaconManager.setEnableScheduledScanJobs(true);
         } catch (IllegalStateException e) {
-            Log.w(Constants.TAG, "Failed to disable foreground service scanning", e);
+            Log.w(Constants.TAG, "Failed to configure ScanJob mode", e);
         }
     }
 
