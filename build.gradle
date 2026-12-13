@@ -2,23 +2,21 @@
 
 buildscript {
     repositories {
-        jcenter()
-        maven { url 'https://maven.google.com' }
         google()
+        mavenCentral()
     }
     dependencies {
-        classpath 'com.android.tools.build:gradle:3.2.1'
-        classpath 'com.jakewharton:butterknife-gradle-plugin:9.0.0-rc3'
+        classpath 'com.android.tools.build:gradle:8.13.0'
     }
 }
 
 allprojects {
     repositories {
-        jcenter()
-        maven { url 'https://maven.google.com' }
+        google()
+        mavenCentral()
     }
 }
 
-task clean(type: Delete) {
-    delete rootProject.buildDir
+tasks.register('clean', Delete) {
+    delete rootProject.layout.buildDirectory
 }

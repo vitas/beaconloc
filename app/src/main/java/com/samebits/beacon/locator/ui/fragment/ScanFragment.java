@@ -58,8 +58,6 @@ public abstract class ScanFragment extends BeaconFragment implements BeaconConsu
 
         mBeaconManager = BeaconLocatorApp.from(getActivity()).getComponent().beaconManager();
         mRegion = new Region(PreferencesUtil.getDefaultRegionName(getApplicationContext()), null, null, null);
-        mBeaconManager.bind(this);
-        mBeaconManager.addRangeNotifier(this);
 
         if (savedInstanceState != null) {
             needContinueScan = savedInstanceState.getBoolean(STATE_SCANNING);
@@ -69,9 +67,6 @@ public abstract class ScanFragment extends BeaconFragment implements BeaconConsu
 
     @Override
     public void onDestroyView() {
-        if (mBeaconManager.isBound(this)) {
-            mBeaconManager.unbind(this);
-        }
         super.onDestroyView();
     }
 
@@ -87,6 +82,10 @@ public abstract class ScanFragment extends BeaconFragment implements BeaconConsu
     @Override
     public void onStart() {
         super.onStart();
+        if (getActivity() != null) {
+            BeaconLocatorApp.from(getActivity()).registerUiConsumer(this);
+            mBeaconManager.addRangeNotifier(this);
+        }
         if (getActivity() instanceof MainNavigationActivity) {
             ((MainNavigationActivity) getActivity()).swappingFabUp();
         }
@@ -96,6 +95,10 @@ public abstract class ScanFragment extends BeaconFragment implements BeaconConsu
     public void onStop() {
         super.onStop();
         stopScan();
+        mBeaconManager.removeRangeNotifier(this);
+        if (getActivity() != null) {
+            BeaconLocatorApp.from(getActivity()).unregisterUiConsumer(this);
+        }
     }
 
 

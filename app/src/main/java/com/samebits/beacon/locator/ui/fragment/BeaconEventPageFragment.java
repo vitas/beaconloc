@@ -19,8 +19,8 @@
 package com.samebits.beacon.locator.ui.fragment;
 
 import android.os.Bundle;
-import android.support.v7.preference.CheckBoxPreference;
-import android.support.v7.preference.Preference;
+import androidx.preference.CheckBoxPreference;
+import androidx.preference.Preference;
 
 import com.samebits.beacon.locator.R;
 import com.samebits.beacon.locator.model.ActionBeacon;

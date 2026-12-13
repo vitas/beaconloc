@@ -18,9 +18,9 @@
 
 package com.samebits.beacon.locator.viewModel;
 
-import android.databinding.BaseObservable;
-import android.support.annotation.NonNull;
-import android.support.v4.content.ContextCompat;
+import androidx.databinding.BaseObservable;
+import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
 import android.text.format.DateUtils;
 import android.view.View;
 

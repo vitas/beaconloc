@@ -20,7 +20,7 @@ package com.samebits.beacon.locator.ui.fragment;
 
 import android.content.Context;
 import android.os.Bundle;
-import android.support.v4.app.Fragment;
+import androidx.fragment.app.Fragment;
 import android.view.View;
 import android.widget.TextView;
 
@@ -29,17 +29,12 @@ import com.samebits.beacon.locator.R;
 import com.samebits.beacon.locator.model.TrackedBeacon;
 import com.samebits.beacon.locator.ui.activity.MainNavigationActivity;
 
-import butterknife.BindView;
-import butterknife.ButterKnife;
-import butterknife.Unbinder;
-
 
 /**
  * Created by vitas on 8/12/15.
  */
 public class BeaconFragment extends Fragment {
 
-    protected Unbinder unbinder;
     protected boolean isDebug() {
         return BuildConfig.DEBUG;
     }
@@ -72,11 +67,10 @@ public class BeaconFragment extends Fragment {
 
     public class EmptyView {
 
-        @BindView(R.id.empty_text)
         TextView text;
 
         public EmptyView(View view) {
-            ButterKnife.bind(this, view);
+            text = view.findViewById(R.id.empty_text);
         }
     }
 

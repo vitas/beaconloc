@@ -18,17 +18,18 @@
 
 package com.samebits.beacon.locator.action;
 
+import android.app.NotificationManager;
 import android.content.Context;
 import android.media.AudioManager;
+import android.os.Build;
 
+import com.samebits.beacon.locator.R;
 import com.samebits.beacon.locator.model.NotificationAction;
-import com.samebits.beacon.locator.util.PreferencesUtil;
 
 /**
  * Created by vitas on 03/01/16.
  */
 public class SilentOffAction extends NoneAction {
-
 
     public SilentOffAction(String param, NotificationAction notification) {
         super(param, notification);
@@ -36,11 +37,22 @@ public class SilentOffAction extends NoneAction {
 
     @Override
     public String execute(Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null && !nm.isNotificationPolicyAccessGranted()) {
+                return context.getString(R.string.action_silent_dnd_permission_required);
+            }
+        }
         final AudioManager audioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
-        int ringerMode = audioManager.getRingerMode();
-        int old_mode = PreferencesUtil.getSilentModeProfile(context);
-        if (ringerMode != AudioManager.RINGER_MODE_VIBRATE) {
-            audioManager.setRingerMode(AudioManager.RINGER_MODE_NORMAL);
+        if (audioManager != null) {
+            try {
+                int ringerMode = audioManager.getRingerMode();
+                if (ringerMode != AudioManager.RINGER_MODE_VIBRATE) {
+                    audioManager.setRingerMode(AudioManager.RINGER_MODE_NORMAL);
+                }
+            } catch (SecurityException e) {
+                return context.getString(R.string.action_silent_dnd_permission_required);
+            }
         }
         return super.execute(context);
     }

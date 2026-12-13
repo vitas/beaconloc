@@ -18,9 +18,12 @@
 
 package com.samebits.beacon.locator.action;
 
+import android.app.NotificationManager;
 import android.content.Context;
 import android.media.AudioManager;
+import android.os.Build;
 
+import com.samebits.beacon.locator.R;
 import com.samebits.beacon.locator.model.NotificationAction;
 import com.samebits.beacon.locator.util.PreferencesUtil;
 
@@ -37,16 +40,25 @@ public class SilentOnAction extends NoneAction {
 
     @Override
     public String execute(Context context) {
-        final AudioManager audioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
-        if (audioManager.getRingerMode() == AudioManager.RINGER_MODE_NORMAL) {
-            audioManager.setRingerMode(AudioManager.RINGER_MODE_SILENT);
-            mRingerMode = AudioManager.RINGER_MODE_NORMAL;
-        } else if (audioManager.getRingerMode() == AudioManager.RINGER_MODE_VIBRATE) {
-            audioManager.setMode(AudioManager.RINGER_MODE_SILENT);
-            mRingerMode = AudioManager.RINGER_MODE_VIBRATE;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm != null && !nm.isNotificationPolicyAccessGranted()) {
+                return context.getString(R.string.action_silent_dnd_permission_required);
+            }
         }
-        PreferencesUtil.setSilentModeProfile(context, mRingerMode);
-        audioManager.setRingerMode(AudioManager.RINGER_MODE_SILENT);
+        final AudioManager audioManager = (AudioManager) context.getSystemService(Context.AUDIO_SERVICE);
+        if (audioManager != null) {
+            try {
+                int currentMode = audioManager.getRingerMode();
+                if (currentMode == AudioManager.RINGER_MODE_NORMAL || currentMode == AudioManager.RINGER_MODE_VIBRATE) {
+                    mRingerMode = currentMode;
+                    PreferencesUtil.setSilentModeProfile(context, mRingerMode);
+                }
+                audioManager.setRingerMode(AudioManager.RINGER_MODE_SILENT);
+            } catch (SecurityException e) {
+                return context.getString(R.string.action_silent_dnd_permission_required);
+            }
+        }
         return super.execute(context);
     }
 

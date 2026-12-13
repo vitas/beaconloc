@@ -1,7 +1,7 @@
 <PreferenceScreen xmlns:android="http://schemas.android.com/apk/res/android">
 
 
-    <SwitchPreference
+    <androidx.preference.SwitchPreferenceCompat
         android:defaultValue="true"
         android:key="scan_background_switch"
         android:summary="@string/pref_description_background_scan"

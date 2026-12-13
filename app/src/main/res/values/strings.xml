@@ -209,10 +209,13 @@
     </string>
 
     <!-- actions -->
-    <string name="action_alarm_text_title">Beacon Event"</string>
+    <string name="action_alarm_text_title">Beacon Event</string>
     <string name="action_location_no_location">Current GPS Location is unknown</string>
     <string name="action_urlaction_error">Cannot open url, url is invalid or malformed</string>
     <string name="action_start_application_error">Can not start application, not exists</string>
+    <string name="action_silent_dnd_permission_required">Do Not Disturb access is required to change ringer mode</string>
+    <string name="notification_tap_to_open_url">Tap to open %1$s</string>
+    <string name="notification_tap_to_open_app">Tap to open %1$s</string>
     <string name="action_action_param_is_required">You have to provide a parameter for the action
     </string>
     <string name="notification_display_last_position">your location on map</string>
@@ -225,7 +228,9 @@
     <string name="sort_type_nearest_first">Nearest first</string>
     <string name="sort_type_furthest_first">Furthest first</string>
     <string name="sort_type_uuid_major_minor">UUID, Major and Minor</string>
-    <string name="text_scan_foreground_service">beacon location background service</string>
+    <string name="text_scan_foreground_service">Beacon Locator active scanning</string>
+    <string name="action_stop_scan">Stop</string>
+    <string name="action_privacy_policy">Privacy Policy</string>
     <string name="message_need_autostartt_settings">Please give a permission for unrestricted power management usage and enable autostart to be able scan in the background</string>
     <string name="dialog_checkbox_do_not_ask_again">Do not ask again</string>
     <string name="message_need_autostartt_title">Need Permissions</string>

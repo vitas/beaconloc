@@ -22,13 +22,13 @@ package com.samebits.beacon.locator.ui.fragment;
 import android.app.Activity;
 import android.content.Intent;
 import android.os.Bundle;
-import android.support.v4.widget.SwipeRefreshLayout;
-import android.support.v7.app.ActionBar;
-import android.support.v7.app.AppCompatActivity;
-import android.support.v7.widget.LinearLayoutManager;
-import android.support.v7.widget.RecyclerView;
-import android.support.v7.widget.Toolbar;
-import android.support.v7.widget.helper.ItemTouchHelper;
+import androidx.swiperefreshlayout.widget.SwipeRefreshLayout;
+import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.recyclerview.widget.RecyclerView;
+import androidx.appcompat.widget.Toolbar;
+import androidx.recyclerview.widget.ItemTouchHelper;
 import android.view.ContextMenu;
 import android.view.LayoutInflater;
 import android.view.MenuInflater;
@@ -49,23 +49,16 @@ import com.samebits.beacon.locator.ui.adapter.TrackedBeaconAdapter;
 import com.samebits.beacon.locator.ui.view.ContextMenuRecyclerView;
 import com.samebits.beacon.locator.util.Constants;
 
-import butterknife.BindView;
-import butterknife.ButterKnife;
-
 
 /**
  * Created by vitas on 9/11/15.
  */
 public class TrackedBeaconsFragment extends BeaconFragment implements SwipeRefreshLayout.OnRefreshListener, BeaconAdapter.OnBeaconLongClickListener {
 
-    @BindView(R.id.recycler_beacons)
     ContextMenuRecyclerView mListBeacons;
-    @BindView(R.id.progress_indicator)
     ProgressBar mProgressBar;
-    @BindView(R.id.empty_view)
     ViewStub mEmpty;
     EmptyView mEmptyView;
-    @BindView(R.id.toolbar)
     Toolbar mToolbar;
     private TrackedBeaconAdapter mBeaconsAdapter;
     private DataManager mDataManager;
@@ -87,7 +80,10 @@ public class TrackedBeaconsFragment extends BeaconFragment implements SwipeRefre
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View fragmentView = inflater.inflate(R.layout.fragment_tracked_beacons, container, false);
-        unbinder = ButterKnife.bind(this, fragmentView);
+        mListBeacons = fragmentView.findViewById(R.id.recycler_beacons);
+        mProgressBar = fragmentView.findViewById(R.id.progress_indicator);
+        mEmpty = fragmentView.findViewById(R.id.empty_view);
+        mToolbar = fragmentView.findViewById(R.id.toolbar);
 
         setupToolbar();
         setupRecyclerView();
@@ -108,7 +104,6 @@ public class TrackedBeaconsFragment extends BeaconFragment implements SwipeRefre
 
     @Override
     public void onDestroyView() {
-        unbinder.unbind();
         super.onDestroyView();
     }
 
@@ -189,6 +184,7 @@ public class TrackedBeaconsFragment extends BeaconFragment implements SwipeRefre
     public void removeBeacon(String beaconId) {
         if (mDataManager.deleteBeacon(beaconId, true)) {
             mBeaconsAdapter.removeBeaconById(beaconId);
+            syncForegroundScanning();
         } else {
             //TODO error
         }
@@ -198,6 +194,7 @@ public class TrackedBeaconsFragment extends BeaconFragment implements SwipeRefre
     public void removeBeaconAction(String beaconId, int id) {
         if (mDataManager.deleteBeaconAction(id)) {
             mBeaconsAdapter.removeBeaconAction(beaconId, id);
+            syncForegroundScanning();
         } else {
             //TODO error
         }
@@ -214,6 +211,7 @@ public class TrackedBeaconsFragment extends BeaconFragment implements SwipeRefre
         ActionBeacon newAction = new ActionBeacon(beaconId, defName);
         if (mDataManager.createBeaconAction(newAction)) {
             mBeaconsAdapter.addBeaconAction(newAction);
+            syncForegroundScanning();
         } else {
             //FIXME error
         }
@@ -222,8 +220,15 @@ public class TrackedBeaconsFragment extends BeaconFragment implements SwipeRefre
     public void enableBeaconAction(String beaconId, int id, boolean enable) {
         if (mDataManager.enableBeaconAction(id, enable)) {
             mBeaconsAdapter.enableAction(beaconId, id, enable);
+            syncForegroundScanning();
         } else {
             //TODO error
+        }
+    }
+
+    private void syncForegroundScanning() {
+        if (getActivity() != null) {
+            BeaconLocatorApp.from(getActivity()).syncForegroundScanningState(true);
         }
     }
 
@@ -259,6 +264,7 @@ public class TrackedBeaconsFragment extends BeaconFragment implements SwipeRefre
                     //TODO check if isDirty, now we store always even no changes
                     if (mDataManager.updateBeaconAction(actionBeacon)) {
                         mBeaconsAdapter.updateBeaconAction(actionBeacon);
+                        syncForegroundScanning();
                     } else {
                         //TODO error
                     }
@@ -285,15 +291,15 @@ public class TrackedBeaconsFragment extends BeaconFragment implements SwipeRefre
                 .RecyclerContextMenuInfo) item
                 .getMenuInfo();
 
-        switch (item.getItemId()) {
-            case R.id.action_add:
-                newBeaconAction(mBeaconsAdapter.getBeacon(info.position).getId());
-                return true;
-            case R.id.action_delete:
-                removeBeacon(mBeaconsAdapter.getBeacon(info.position).getId());
-                return true;
-            default:
-                return super.onOptionsItemSelected(item);
+        int itemId = item.getItemId();
+        if (itemId == R.id.action_add) {
+            newBeaconAction(mBeaconsAdapter.getBeacon(info.position).getId());
+            return true;
+        } else if (itemId == R.id.action_delete) {
+            removeBeacon(mBeaconsAdapter.getBeacon(info.position).getId());
+            return true;
+        } else {
+            return super.onOptionsItemSelected(item);
         }
     }
 

@@ -20,7 +20,7 @@ package com.samebits.beacon.locator.ui.adapter;
 
 import android.content.Context;
 import android.os.Bundle;
-import android.support.v4.app.FragmentManager;
+import androidx.fragment.app.FragmentManager;
 
 import com.samebits.beacon.locator.R;
 import com.samebits.beacon.locator.model.ActionBeacon;
@@ -34,7 +34,7 @@ import com.samebits.beacon.locator.util.Constants;
 /**
  * Created by vitas on 25/12/15.
  */
-public class DetailFragmentPagerAdapter extends android.support.v4.app.FragmentPagerAdapter {
+public class DetailFragmentPagerAdapter extends androidx.fragment.app.FragmentPagerAdapter {
     private int tabTitleResources[] = new int[]{R.string.tab_title_beacon_info, R.string.tab_title_beacon_event, R.string.tab_title_beacon_action,
             R.string.tab_title_beacon_notification};
     private Context mContext;

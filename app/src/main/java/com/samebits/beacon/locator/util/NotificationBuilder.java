@@ -33,10 +33,10 @@ import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
-import android.support.v4.app.NotificationCompat;
-import android.support.v4.app.NotificationCompat.Builder;
-import android.support.v4.app.NotificationManagerCompat;
-import android.support.v4.content.ContextCompat;
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationCompat.Builder;
+import androidx.core.app.NotificationManagerCompat;
+import androidx.core.content.ContextCompat;
 
 import com.samebits.beacon.locator.R;
 
@@ -121,12 +121,16 @@ public class NotificationBuilder {
     }
 
     public NotificationBuilder createNotificationService(String title, PendingIntent notifyIntent) {
+        return createNotificationService(title, notifyIntent, null);
+    }
+
+    public NotificationBuilder createNotificationService(String title, PendingIntent notifyIntent, PendingIntent stopIntent) {
 
         NotificationManager notificationManager = (NotificationManager) mContext.getSystemService(Context.NOTIFICATION_SERVICE);
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             mNotificationChannel = new NotificationChannel(NOTIFICATION_CHANNEL_SERVICE_ID,
-                    mContext.getString(R.string.text_scan_foreground_service), NotificationManager.IMPORTANCE_DEFAULT);
+                    mContext.getString(R.string.text_scan_foreground_service), NotificationManager.IMPORTANCE_LOW);
 
             // Configure the notification channel.
             mNotificationChannel.setDescription(mContext.getString(R.string.pref_title_background_scan));
@@ -140,7 +144,8 @@ public class NotificationBuilder {
 
         mBuilder = new NotificationCompat.Builder(mContext, NOTIFICATION_CHANNEL_SERVICE_ID);
 
-        mBuilder.setAutoCancel(true)
+        mBuilder.setAutoCancel(false)
+                .setOngoing(true)
                 .setDefaults(0)
                 .setSmallIcon(getNotificationSmallIcon())
                 .setContentTitle(title)
@@ -148,6 +153,10 @@ public class NotificationBuilder {
 
         if (notifyIntent != null) {
             mBuilder.setContentIntent(notifyIntent);
+        }
+
+        if (stopIntent != null) {
+            mBuilder.addAction(0, mContext.getString(R.string.action_stop_scan), stopIntent);
         }
 
         setLargeIcon(getNotificationLargeIcon());
@@ -252,16 +261,27 @@ public class NotificationBuilder {
     }
 
     public NotificationBuilder show(long id) {
+        if (!PermissionUtils.hasNotificationPermission(mContext)) {
+            return this;
+        }
         mNotificationManager = NotificationManagerCompat.from(mContext);
 
         Notification mNotification = mBuilder.build();
         if (mNotification.contentIntent == null) {
             // Creates a dummy PendingIntent
-            mBuilder.setContentIntent(PendingIntent.getActivity(mContext, 0, new Intent(),
-                    PendingIntent.FLAG_UPDATE_CURRENT));
+            mBuilder.setContentIntent(PendingIntent.getActivity(
+                    mContext,
+                    0,
+                    new Intent(),
+                    PermissionUtils.pendingIntentImmutableFlags(PendingIntent.FLAG_UPDATE_CURRENT)
+            ));
         }
 
-        mNotificationManager.notify((int) id, mBuilder.build());
+        try {
+            mNotificationManager.notify((int) id, mBuilder.build());
+        } catch (SecurityException ignored) {
+            // Notification permission revoked concurrently.
+        }
         return this;
     }
 

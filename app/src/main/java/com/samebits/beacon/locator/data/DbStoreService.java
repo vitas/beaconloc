@@ -467,6 +467,7 @@ public class DbStoreService extends SQLiteOpenHelper implements StoreService {
         SQLiteDatabase db = getReadableDatabase();
         Cursor cursor = db.rawQuery("SELECT * FROM " + ActionColumns.TABLE_NAME + " WHERE "
                         + ActionColumns.COLUMN_IS_ENABLED + "=? AND "
+                        + ActionColumns.COLUMN_EVENT_TYPE + "=? AND "
                         + ActionColumns.COLUMN_BEACON_ID + "=? ",
                 new String[]{String.valueOf(1), String.valueOf(eventType), beaconId});
 

@@ -19,18 +19,20 @@
 package com.samebits.beacon.locator.ui.fragment;
 
 
+import android.app.Activity;
 import android.content.Intent;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Bundle;
-import android.support.annotation.NonNull;
-import android.support.v7.preference.EditTextPreference;
-import android.support.v7.preference.Preference;
-import android.support.v7.preference.SwitchPreferenceCompat;
 import android.util.Log;
 
-import com.kevalpatel.ringtonepicker.RingtonePickerDialog;
-import com.kevalpatel.ringtonepicker.RingtonePickerListener;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.core.content.IntentCompat;
+import androidx.preference.EditTextPreference;
+import androidx.preference.Preference;
+import androidx.preference.SwitchPreferenceCompat;
+
 import com.samebits.beacon.locator.R;
 import com.samebits.beacon.locator.util.Constants;
 
@@ -41,65 +43,79 @@ public class BeaconNotificationPageFragment extends PageBeaconFragment {
 
     private String mNoneRintoneValue = "";
 
+    private final ActivityResultLauncher<Intent> mRingtonePickerLauncher =
+            registerForActivityResult(new ActivityResultContracts.StartActivityForResult(), result -> {
+                if (result.getResultCode() == Activity.RESULT_OK && result.getData() != null) {
+                    Uri ringtoneUri = IntentCompat.getParcelableExtra(
+                            result.getData(),
+                            RingtoneManager.EXTRA_RINGTONE_PICKED_URI,
+                            Uri.class
+                    );
+                    Log.d(Constants.TAG, "Selected Ringtone Uri: " + ringtoneUri);
+                    if (ringtoneUri != null) {
+                        setRingtonValue(ringtoneUri.toString());
+                        mActionBeacon.getNotification().setRingtone(ringtoneUri.toString());
+                    } else {
+                        setRingtonValue(null);
+                        mActionBeacon.getNotification().setRingtone(mNoneRintoneValue);
+                    }
+                }
+            });
+
     public static BeaconNotificationPageFragment newInstance(int page) {
-        BeaconNotificationPageFragment detailFragment = new BeaconNotificationPageFragment();
-        return detailFragment;
+        return new BeaconNotificationPageFragment();
     }
 
     @Override
     public void onCreatePreferences(Bundle savedInstanceState, String rootKey) {
         this.addPreferencesFromResource(R.xml.preferences_beacon_notification);
-        //default text
         mNoneRintoneValue = getResources().getString(R.string.pref_bn_none_notification_action_ringtone);
     }
 
     @Override
     protected void setData() {
 
-        SwitchPreferenceCompat switch_enable = (SwitchPreferenceCompat) findPreference("bn_notification_action");
-        switch_enable.setChecked(mActionBeacon.getNotification().isEnabled());
-
-        switch_enable.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
-            @Override
-            public boolean onPreferenceChange(Preference preference, Object newValue) {
+        SwitchPreferenceCompat switch_enable = findPreference("bn_notification_action");
+        if (switch_enable != null) {
+            switch_enable.setChecked(mActionBeacon.getNotification().isEnabled());
+            switch_enable.setOnPreferenceChangeListener((preference, newValue) -> {
                 if (newValue instanceof Boolean) {
-                    mActionBeacon.getNotification().setIsEnabled(((Boolean) newValue).booleanValue());
+                    mActionBeacon.getNotification().setIsEnabled((Boolean) newValue);
                 }
                 return true;
-            }
-        });
+            });
+        }
 
         setRingtonValue(mActionBeacon.getNotification().getRingtone());
-
         setMessageText(mActionBeacon.getNotification().getMessage());
 
-        EditTextPreference msg_name = (EditTextPreference) findPreference("bn_notification_action_message");
-        msg_name.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
-            @Override
-            public boolean onPreferenceChange(Preference preference, Object newValue) {
+        EditTextPreference msg_name = findPreference("bn_notification_action_message");
+        if (msg_name != null) {
+            msg_name.setOnPreferenceChangeListener((preference, newValue) -> {
                 if (newValue instanceof String) {
                     setMessageText((String) newValue);
                 }
                 return true;
-            }
-        });
+            });
+        }
 
-        SwitchPreferenceCompat vibrate_enable = (SwitchPreferenceCompat) findPreference("bn_notification_action_vibrate");
-        vibrate_enable.setChecked(mActionBeacon.getNotification().isVibrate());
-
-        vibrate_enable.setOnPreferenceChangeListener(new Preference.OnPreferenceChangeListener() {
-            @Override
-            public boolean onPreferenceChange(Preference preference, Object newValue) {
+        SwitchPreferenceCompat vibrate_enable = findPreference("bn_notification_action_vibrate");
+        if (vibrate_enable != null) {
+            vibrate_enable.setChecked(mActionBeacon.getNotification().isVibrate());
+            vibrate_enable.setOnPreferenceChangeListener((preference, newValue) -> {
                 if (newValue instanceof Boolean) {
-                    mActionBeacon.getNotification().setIsVibrate(((Boolean) newValue).booleanValue());
+                    mActionBeacon.getNotification().setIsVibrate((Boolean) newValue);
                 }
                 return true;
-            }
-        });
+            });
+        }
     }
 
     private void setMessageText(String newValue) {
-        EditTextPreference msg_name = (EditTextPreference) findPreference("bn_notification_action_message");
+        EditTextPreference msg_name = findPreference("bn_notification_action_message");
+        if (msg_name == null) {
+            return;
+        }
         if (newValue != null && !newValue.isEmpty()) {
             msg_name.setSummary(newValue);
             mActionBeacon.getNotification().setMessage(newValue);
@@ -109,74 +125,35 @@ public class BeaconNotificationPageFragment extends PageBeaconFragment {
         }
     }
 
-    private String getRingtoneValue() {
-        return findPreference("bn_notification_action_ringtone").getSummary().toString();
-    }
-
     private void setRingtonValue(String value) {
+        Preference ringtonePref = findPreference("bn_notification_action_ringtone");
+        if (ringtonePref == null) {
+            return;
+        }
         if (value != null && !value.isEmpty()) {
-            findPreference("bn_notification_action_ringtone").setSummary(value);
+            ringtonePref.setSummary(value);
         } else {
-            //none
-            findPreference("bn_notification_action_ringtone").setSummary(mNoneRintoneValue);
+            ringtonePref.setSummary(mNoneRintoneValue);
         }
     }
 
     @Override
     public boolean onPreferenceTreeClick(Preference preference) {
-        if (preference.getKey().equals("bn_notification_action_ringtone")) {
+        if ("bn_notification_action_ringtone".equals(preference.getKey())) {
+            Intent intent = new Intent(RingtoneManager.ACTION_RINGTONE_PICKER);
+            intent.putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_NOTIFICATION);
+            intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true);
+            intent.putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, true);
+            intent.putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, getString(R.string.dialog_title_select_ringtone));
 
-            RingtonePickerDialog.Builder ringtonePickerBuilder = new RingtonePickerDialog
-                    .Builder(getActivity(), getActivity().getSupportFragmentManager())
+            String currentRingtone = mActionBeacon.getNotification().getRingtone();
+            if (currentRingtone != null && !currentRingtone.isEmpty() && !currentRingtone.equals(mNoneRintoneValue)) {
+                intent.putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, Uri.parse(currentRingtone));
+            }
 
-                    //Set title of the dialog.
-                    //If set null, no title will be displayed.
-                    .setTitle(getString(R.string.dialog_title_select_ringtone))
-
-                    //Allow user to select default ringtone set in phone settings.
-                    .displayDefaultRingtone(true)
-
-                    //Allow user to select silent (i.e. No ringtone.).
-                    .displaySilentRingtone(true)
-
-                    //set the text to display of the positive (ok) button.
-                    //If not set OK will be the default text.
-                    .setPositiveButtonText("SET RINGTONE")
-
-                    //set text to display as negative button.
-                    //If set null, negative button will not be displayed.
-                    .setCancelButtonText("CANCEL")
-
-                    //Set flag true if you want to play the sample of the clicked tone.
-                    .setPlaySampleWhileSelection(true)
-
-                    //Set the callback listener.
-                    .setListener(new RingtonePickerListener() {
-                        @Override
-                        public void OnRingtoneSelected(@NonNull String ringtoneName, Uri ringtoneUri) {
-                            Log.d(Constants.TAG, String.format("Selected Ringtone Name : %s\nUri : %s", ringtoneName, ringtoneUri));
-
-                            if (ringtoneUri != null) {
-                                setRingtonValue(ringtoneUri.toString());
-                                mActionBeacon.getNotification().setRingtone(ringtoneUri.toString());
-
-                            } else {
-                                // "Silent" was selected
-                                setRingtonValue(null);
-                                mActionBeacon.getNotification().setRingtone(mNoneRintoneValue);
-                            }
-                        }
-                    });
-
-            ringtonePickerBuilder.addRingtoneType(RingtonePickerDialog.Builder.TYPE_NOTIFICATION);
-
-            //Display the dialog.
-            ringtonePickerBuilder.show();
-
+            mRingtonePickerLauncher.launch(intent);
             return true;
-        } else {
-            return super.onPreferenceTreeClick(preference);
         }
+        return super.onPreferenceTreeClick(preference);
     }
-
 }

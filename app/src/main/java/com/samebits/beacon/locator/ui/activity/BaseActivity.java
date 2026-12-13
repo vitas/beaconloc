@@ -21,10 +21,12 @@ package com.samebits.beacon.locator.ui.activity;
 import android.annotation.SuppressLint;
 import android.app.Activity;
 import android.app.FragmentManager;
+import android.content.ActivityNotFoundException;
 import android.content.Intent;
 import android.net.Uri;
-import android.support.v4.app.Fragment;
-import android.support.v7.app.AppCompatActivity;
+import android.util.Log;
+import androidx.fragment.app.Fragment;
+import androidx.appcompat.app.AppCompatActivity;
 import android.view.Menu;
 import android.view.MenuItem;
 
@@ -38,6 +40,12 @@ import com.samebits.beacon.locator.util.Constants;
 @SuppressLint("Registered")
 public class BaseActivity extends AppCompatActivity {
 
+    public static final String PRIVACY_POLICY_URL = "https://www.samebits.com/privacy/beacon-locator";
+
+    public static Intent createPrivacyPolicyIntent() {
+        return new Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL));
+    }
+
     @Override
     public boolean onCreateOptionsMenu(Menu menu) {
         getMenuInflater().inflate(R.menu.menu_main_navigation, menu);
@@ -46,30 +54,29 @@ public class BaseActivity extends AppCompatActivity {
 
     @Override
     public boolean onOptionsItemSelected(MenuItem item) {
-        switch (item.getItemId()) {
-            case android.R.id.home:
-                FragmentManager fm = getFragmentManager();
-                if (fm.getBackStackEntryCount() > 0) {
-                    fm.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
-                } else {
-                    finish();
-                }
-                return true;
-            case R.id.action_settings:
-                launchSettingsActivity();
-                return true;
-            case R.id.action_view_on_github:
-                launchGitHubPage();
-                return true;
-            case R.id.action_help:
-                launchHelpPage();
-                return true;
-            case R.id.action_donate:
-                launchDonatePage();
-                return true;
-            default:
-                return super.onOptionsItemSelected(item);
+        int itemId = item.getItemId();
+        if (itemId == android.R.id.home) {
+            FragmentManager fm = getFragmentManager();
+            if (fm.getBackStackEntryCount() > 0) {
+                fm.popBackStack(null, FragmentManager.POP_BACK_STACK_INCLUSIVE);
+            } else {
+                finish();
+            }
+            return true;
+        } else if (itemId == R.id.action_settings) {
+            launchSettingsActivity();
+            return true;
+        } else if (itemId == R.id.action_view_on_github) {
+            launchGitHubPage();
+            return true;
+        } else if (itemId == R.id.action_help) {
+            launchHelpPage();
+            return true;
+        } else if (itemId == R.id.action_privacy_policy) {
+            launchPrivacyPolicyPage();
+            return true;
         }
+        return super.onOptionsItemSelected(item);
     }
 
 
@@ -85,9 +92,12 @@ public class BaseActivity extends AppCompatActivity {
         startActivity(browserIntent);
     }
 
-    private void launchDonatePage() {
-        Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.paypal.me/SameBits"));
-        startActivity(browserIntent);
+    private void launchPrivacyPolicyPage() {
+        try {
+            startActivity(createPrivacyPolicyIntent());
+        } catch (ActivityNotFoundException e) {
+            Log.w(Constants.TAG, "No browser available to open Privacy Policy", e);
+        }
     }
 
     protected void launchSettingsActivity() {
@@ -98,7 +108,7 @@ public class BaseActivity extends AppCompatActivity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         if (resultCode == Activity.RESULT_OK && requestCode == Constants.REQ_GLOBAL_SETTING) {
-            //TODO settings
+            com.samebits.beacon.locator.BeaconLocatorApp.from(this).syncForegroundScanningState(true);
         }
         super.onActivityResult(requestCode, resultCode, data);
 
@@ -114,7 +124,7 @@ public class BaseActivity extends AppCompatActivity {
     }
 
     protected Fragment getFragmentInstance(int id) {
-        android.support.v4.app.FragmentManager fragmentManager = getSupportFragmentManager();
+        androidx.fragment.app.FragmentManager fragmentManager = getSupportFragmentManager();
         if (fragmentManager != null) {
             Fragment fragment = fragmentManager.findFragmentById(id);
             if (fragment != null) {

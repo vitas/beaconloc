@@ -46,7 +46,12 @@ public class BeaconAlertReceiver extends BroadcastReceiver {
 
     private void createNotification(Context context, String title, String msgText, String msgAlert, String ringtone, boolean isVibrate) {
 
-        PendingIntent notificationIntent = PendingIntent.getActivity(context, 0, new Intent(context, MainNavigationActivity.class), 0);
+        PendingIntent notificationIntent = PendingIntent.getActivity(
+                context,
+                0,
+                new Intent(context, MainNavigationActivity.class),
+                com.samebits.beacon.locator.util.PermissionUtils.pendingIntentImmutableFlags(PendingIntent.FLAG_UPDATE_CURRENT)
+        );
 
         NotificationBuilder notificationBuilder = new NotificationBuilder(context);
         notificationBuilder.createNotification(title, ringtone, isVibrate, notificationIntent);

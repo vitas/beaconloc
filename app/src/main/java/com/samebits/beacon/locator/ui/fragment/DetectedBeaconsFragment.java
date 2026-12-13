@@ -20,10 +20,10 @@ package com.samebits.beacon.locator.ui.fragment;
 
 import android.os.Bundle;
 import android.os.CountDownTimer;
-import android.support.v7.app.ActionBar;
-import android.support.v7.app.AppCompatActivity;
-import android.support.v7.widget.LinearLayoutManager;
-import android.support.v7.widget.Toolbar;
+import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.recyclerview.widget.LinearLayoutManager;
+import androidx.appcompat.widget.Toolbar;
 import android.util.Log;
 import android.view.ContextMenu;
 import android.view.LayoutInflater;
@@ -48,9 +48,6 @@ import org.altbeacon.beacon.Beacon;
 
 import java.util.Collection;
 
-import butterknife.BindView;
-import butterknife.ButterKnife;
-
 
 /**
  * Created by vitas on 9/11/15.
@@ -60,14 +57,10 @@ public class DetectedBeaconsFragment extends ScanFragment implements BeaconAdapt
     //40 sec timeout for scanning
     static final int SCAN_TIMEOUT = 40000;
     protected CountDownTimer mTimer;
-    @BindView(R.id.recycler_detected_beacons)
     ContextMenuRecyclerView mListBeacons;
-    @BindView(R.id.progress_indicator)
     ProgressBar mProgressBar;
-    @BindView(R.id.empty_scan_view)
     ViewStub mEmpty;
     EmptyView mEmptyView;
-    @BindView(R.id.toolbar)
     Toolbar mToolbar;
     private DetectedBeaconAdapter mBeaconsAdapter;
 
@@ -87,7 +80,10 @@ public class DetectedBeaconsFragment extends ScanFragment implements BeaconAdapt
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View fragmentView = inflater.inflate(R.layout.fragment_scan_beacons, container, false);
-        unbinder = ButterKnife.bind(this, fragmentView);
+        mListBeacons = fragmentView.findViewById(R.id.recycler_detected_beacons);
+        mProgressBar = fragmentView.findViewById(R.id.progress_indicator);
+        mEmpty = fragmentView.findViewById(R.id.empty_scan_view);
+        mToolbar = fragmentView.findViewById(R.id.toolbar);
 
         setupToolbar();
         setupRecyclerView();
@@ -98,10 +94,9 @@ public class DetectedBeaconsFragment extends ScanFragment implements BeaconAdapt
 
     @Override
     public void onDestroyView() {
-        if (unbinder != null) {
-            unbinder.unbind();
+        if (mTimer != null) {
+            mTimer.cancel();
         }
-        mTimer.cancel();
         super.onDestroyView();
     }
 
@@ -233,15 +228,15 @@ public class DetectedBeaconsFragment extends ScanFragment implements BeaconAdapt
                 .RecyclerContextMenuInfo) item
                 .getMenuInfo();
 
-        switch (item.getItemId()) {
-            case R.id.action_manage_add:
-                selectBeacon(new TrackedBeacon((IManagedBeacon) mBeaconsAdapter.getItem(info.position)));
-                return true;
-            case R.id.action_filter_add:
-                //TODO
-                return true;
-            default:
-                return super.onOptionsItemSelected(item);
+        int itemId = item.getItemId();
+        if (itemId == R.id.action_manage_add) {
+            selectBeacon(new TrackedBeacon((IManagedBeacon) mBeaconsAdapter.getItem(info.position)));
+            return true;
+        } else if (itemId == R.id.action_filter_add) {
+            //TODO
+            return true;
+        } else {
+            return super.onOptionsItemSelected(item);
         }
 
     }

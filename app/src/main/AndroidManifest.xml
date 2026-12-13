@@ -1,16 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools"
-    package="com.samebits.beacon.locator">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
-    <uses-permission android:name="android.permission.BLUETOOTH" />
-    <uses-permission android:name="android.permission.BLUETOOTH_ADMIN" />
+    <queries>
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
+        <package android:name="net.dinglisch.android.tasker" />
+        <package android:name="net.dinglisch.android.taskerm" />
+    </queries>
+
+    <uses-permission
+        android:name="android.permission.BLUETOOTH"
+        android:maxSdkVersion="30" />
+    <uses-permission
+        android:name="android.permission.BLUETOOTH_ADMIN"
+        android:maxSdkVersion="30" />
+    <uses-permission android:name="android.permission.BLUETOOTH_SCAN" />
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
-    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
-    <uses-permission android:name="android.permission.INTERNET"/>
-    <uses-permission android:name="net.dinglisch.android.tasker.PERMISSION_RUN_TASKS"/>
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
-    <uses-permission android:name="android.permission.VIBRATE"/>
+    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />
+    <uses-permission android:name="android.permission.INTERNET" />
+    <uses-permission android:name="net.dinglisch.android.tasker.PERMISSION_RUN_TASKS" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.VIBRATE" />
 
     <uses-feature
         android:name="android.hardware.bluetooth_le"
@@ -24,6 +39,7 @@
         android:theme="@style/AppTheme">
         <activity
             android:name=".ui.activity.MainNavigationActivity"
+            android:exported="true"
             android:label="@string/title_activity_main_navigation"
             android:theme="@style/AppTheme.NoActionBar">
             <intent-filter>
@@ -34,32 +50,27 @@
         </activity>
         <activity
             android:name=".ui.activity.SettingsActivity"
+            android:exported="false"
             android:label="@string/title_activity_settings" />
         <activity
             android:name=".ui.activity.BeaconActionActivity"
+            android:exported="false"
             android:label="@string/title_activity_beacon" />
-        <receiver android:name=".receiver.BeaconRegionReceiver">
+        <receiver
+            android:name=".receiver.StopScanReceiver"
+            android:exported="false">
             <intent-filter>
-                <action android:name="${applicationId}.action.NOTIFY_BEACON_ENTERS_REGION" />
-                <action android:name="${applicationId}.action.NOTIFY_BEACON_LEAVES_REGION" />
-                <action android:name="${applicationId}.action.NOTIFY_BEACON_NEAR_YOU_REGION" />
+                <action android:name="${applicationId}.action.STOP_FOREGROUND_SCAN" />
             </intent-filter>
         </receiver>
-        <receiver android:name=".receiver.BeaconAlertReceiver">
-            <intent-filter>
-                <action android:name="${applicationId}.action.ALARM_NOTIFICATION_SHOW" />
-            </intent-filter>
-        </receiver>
-        <receiver android:name=".receiver.LocationReceiver">
-            <intent-filter>
-                <action android:name="${applicationId}.action.GET_CURRENT_LOCATION"/>
-            </intent-filter>
-        </receiver>
-        <service android:name="org.altbeacon.beacon.service.BeaconService" tools:node="replace">
-            <meta-data android:name="longScanForcingEnabled" android:value="true"/>
+        <service
+            android:name="org.altbeacon.beacon.service.BeaconService"
+            android:enabled="true"
+            android:exported="false">
+            <meta-data
+                android:name="longScanForcingEnabled"
+                android:value="true" />
         </service>
     </application>
-
-
 
 </manifest>

@@ -21,9 +21,9 @@ package com.samebits.beacon.locator.ui.fragment;
 import android.hardware.Sensor;
 import android.hardware.SensorManager;
 import android.os.Bundle;
-import android.support.v7.app.ActionBar;
-import android.support.v7.app.AppCompatActivity;
-import android.support.v7.widget.Toolbar;
+import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.app.AppCompatActivity;
+import androidx.appcompat.widget.Toolbar;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
@@ -36,19 +36,11 @@ import org.altbeacon.beacon.Beacon;
 
 import java.util.Collection;
 
-import butterknife.BindView;
-import butterknife.ButterKnife;
-
 
 public class ScanRadarFragment extends ScanFragment {
 
-    @BindView(R.id.toolbar)
     Toolbar mToolbar;
-
-    @BindView(R.id.radar)
     RadarScanView mRadar;
-
-    @BindView(R.id.distance)
     TextView mDistView;
 
     SensorManager mSensorManager;
@@ -71,7 +63,9 @@ public class ScanRadarFragment extends ScanFragment {
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View fragmentView = inflater.inflate(R.layout.fragment_scan_radar, container, false);
-        unbinder = ButterKnife.bind(this, fragmentView);
+        mToolbar = fragmentView.findViewById(R.id.toolbar);
+        mRadar = fragmentView.findViewById(R.id.radar);
+        mDistView = fragmentView.findViewById(R.id.distance);
 
         setupToolbar();
 
@@ -125,7 +119,6 @@ public class ScanRadarFragment extends ScanFragment {
 
     @Override
     public void onDestroyView() {
-        unbinder.unbind();
         super.onDestroyView();
     }
 

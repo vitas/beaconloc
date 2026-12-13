@@ -18,13 +18,19 @@
 
 package com.samebits.beacon.locator.action;
 
+import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 
+import androidx.annotation.Nullable;
+
+import com.samebits.beacon.locator.BeaconLocatorApp;
 import com.samebits.beacon.locator.R;
 import com.samebits.beacon.locator.model.NotificationAction;
+import com.samebits.beacon.locator.util.NotificationBuilder;
+import com.samebits.beacon.locator.util.PermissionUtils;
 
 import java.util.List;
 
@@ -33,6 +39,7 @@ import java.util.List;
  */
 public class StartAppAction extends NoneAction {
 
+    private static final int NOTIFICATION_ID_START_APP = 2002;
 
     public StartAppAction(String param, NotificationAction notification) {
         super(param, notification);
@@ -41,13 +48,52 @@ public class StartAppAction extends NoneAction {
     @Override
     public String execute(Context context) {
         try {
-            if (!launchApp(context, param)) {
-                openApp(context, param);
+            if (param == null || param.trim().isEmpty()) {
+                return context.getString(R.string.action_start_application_error);
+            }
+            Intent launchIntent = resolveLaunchIntent(context, param.trim());
+            if (launchIntent == null) {
+                return context.getString(R.string.action_start_application_error);
+            }
+            launchIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+
+            if (isAppInForeground(context)) {
+                try {
+                    context.startActivity(launchIntent);
+                } catch (Exception e) {
+                    postFallbackNotification(context, launchIntent, param.trim());
+                }
+            } else {
+                postFallbackNotification(context, launchIntent, param.trim());
             }
         } catch (Exception e) {
             return context.getString(R.string.action_start_application_error);
         }
         return super.execute(context);
+    }
+
+    private boolean isAppInForeground(Context context) {
+        Context appContext = context.getApplicationContext();
+        return appContext instanceof BeaconLocatorApp
+                && ((BeaconLocatorApp) appContext).isAppInForeground();
+    }
+
+    private void postFallbackNotification(Context context, Intent targetIntent, String appLabel) {
+        PendingIntent pendingIntent = PendingIntent.getActivity(
+                context,
+                NOTIFICATION_ID_START_APP,
+                targetIntent,
+                PermissionUtils.pendingIntentImmutableFlags(PendingIntent.FLAG_UPDATE_CURRENT)
+        );
+        NotificationBuilder builder = new NotificationBuilder(context);
+        builder.createNotification(
+                context.getString(R.string.action_alarm_text_title),
+                notification != null ? notification.getRingtone() : null,
+                notification != null && notification.isVibrate(),
+                pendingIntent
+        );
+        builder.setMessage(context.getString(R.string.notification_tap_to_open_app, appLabel));
+        builder.show(NOTIFICATION_ID_START_APP);
     }
 
     @Override
@@ -60,37 +106,33 @@ public class StartAppAction extends NoneAction {
         return "StartAppAction, app_package: " + param;
     }
 
-    private boolean launchApp(Context context, String packageName) {
-
+    @Nullable
+    private Intent resolveLaunchIntent(Context context, String packageName) {
         final PackageManager manager = context.getPackageManager();
+        Intent directLaunch = manager.getLaunchIntentForPackage(packageName);
+        if (directLaunch != null) {
+            directLaunch.addCategory(Intent.CATEGORY_LAUNCHER);
+            return directLaunch;
+        }
+
         final Intent appLauncherIntent = new Intent(Intent.ACTION_MAIN);
         appLauncherIntent.addCategory(Intent.CATEGORY_LAUNCHER);
 
         List<ResolveInfo> resolveInfos = manager.queryIntentActivities(appLauncherIntent, 0);
-        if ((null != resolveInfos) && (!resolveInfos.isEmpty())) {
+        if (resolveInfos != null && !resolveInfos.isEmpty()) {
             for (ResolveInfo rInfo : resolveInfos) {
+                if (rInfo.activityInfo == null) {
+                    continue;
+                }
                 String className = rInfo.activityInfo.name.trim();
                 String targetPackageName = rInfo.activityInfo.packageName.trim();
-                if (packageName.trim().equals(targetPackageName)) {
+                if (packageName.equals(targetPackageName)) {
                     Intent intent = new Intent();
                     intent.setClassName(targetPackageName, className);
-                    intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    context.startActivity(intent);
-                    return true;
+                    return intent;
                 }
             }
         }
-        return false;
-    }
-
-    private boolean openApp(Context context, String packageName) {
-        PackageManager manager = context.getPackageManager();
-        Intent i = manager.getLaunchIntentForPackage(packageName);
-        if (i == null) {
-            return false;
-        }
-        i.addCategory(Intent.CATEGORY_LAUNCHER);
-        context.startActivity(i);
-        return true;
+        return null;
     }
 }

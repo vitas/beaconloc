@@ -19,26 +19,28 @@
 package com.samebits.beacon.locator.ui.activity;
 
 
-import android.Manifest;
-import android.annotation.TargetApi;
 import android.app.Dialog;
 import android.content.Context;
 import android.content.DialogInterface;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.Bundle;
-import android.support.annotation.NonNull;
-import android.support.design.widget.CoordinatorLayout;
-import android.support.design.widget.FloatingActionButton;
-import android.support.design.widget.NavigationView;
-import android.support.v4.app.Fragment;
-import android.support.v4.app.FragmentTransaction;
-import android.support.v4.view.GravityCompat;
-import android.support.v4.widget.DrawerLayout;
-import android.support.v7.app.ActionBar;
-import android.support.v7.app.ActionBarDrawerToggle;
-import android.support.v7.widget.Toolbar;
+import android.view.View;
+import androidx.activity.EdgeToEdge;
+import androidx.activity.OnBackPressedCallback;
+import androidx.activity.result.ActivityResultLauncher;
+import androidx.activity.result.contract.ActivityResultContracts;
+import androidx.annotation.NonNull;
+import androidx.coordinatorlayout.widget.CoordinatorLayout;
+import com.google.android.material.floatingactionbutton.FloatingActionButton;
+import com.google.android.material.navigation.NavigationView;
+import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentTransaction;
+import androidx.core.view.GravityCompat;
+import androidx.drawerlayout.widget.DrawerLayout;
+import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.app.ActionBarDrawerToggle;
+import androidx.appcompat.widget.Toolbar;
 import android.util.Log;
 import android.view.MenuItem;
 import android.view.animation.AlphaAnimation;
@@ -56,43 +58,46 @@ import com.samebits.beacon.locator.ui.fragment.ScanRadarFragment;
 import com.samebits.beacon.locator.ui.fragment.TrackedBeaconsFragment;
 import com.samebits.beacon.locator.util.Constants;
 import com.samebits.beacon.locator.util.DialogBuilder;
+import com.samebits.beacon.locator.util.PermissionUtils;
 import com.samebits.beacon.locator.util.WhiteListUtils;
 
 import org.altbeacon.beacon.BeaconManager;
-
-import butterknife.BindView;
-import butterknife.ButterKnife;
-import butterknife.OnClick;
-import butterknife.Unbinder;
 
 public class MainNavigationActivity extends BaseActivity
         implements NavigationView.OnNavigationItemSelectedListener, BeaconFragment.OnTrackedBeaconSelectedListener {
 
     public static final int PERMISSION_REQUEST_COARSE_LOCATION = 1;
 
-    @BindView(R.id.fab)
     FloatingActionButton fab;
-
-    @BindView(R.id.drawer_layout)
     DrawerLayout drawer;
-
-    @BindView(R.id.toolbar)
     Toolbar toolbar;
-
-    @BindView(R.id.nav_view)
     NavigationView navigationView;
 
     BeaconManager mBeaconManager;
 
-
     TrackedBeacon mSelectedBeacon;
-    private Unbinder unbinder;
+
+    private final ActivityResultLauncher<String[]> mPermissionsLauncher =
+            registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), results -> {
+                if (PermissionUtils.hasScanPermissions(this)) {
+                    Log.d(Constants.TAG, "Required scan permissions granted");
+                    verifyBluetooth();
+                    BeaconLocatorApp.from(this).syncForegroundScanningState(true);
+                    WhiteListUtils.startAutoStartActivity(this);
+                } else {
+                    final Dialog permFailedDialog = DialogBuilder.createSimpleOkErrorDialog(
+                            this,
+                            getString(R.string.dialog_error_functionality_limited),
+                            getString(R.string.error_message_location_access_not_granted)
+                    );
+                    permFailedDialog.show();
+                }
+            });
 
     public static Intent getStartIntent(Context context) {
         return new Intent(context, MainNavigationActivity.class);
     }
 
-    @OnClick(R.id.fab)
     void navAction() {
 
         Fragment currentFragment = getFragmentInstance(R.id.content_frame);
@@ -110,20 +115,28 @@ public class MainNavigationActivity extends BaseActivity
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main_navigation);
-        unbinder = ButterKnife.bind(this);
+        fab = findViewById(R.id.fab);
+        drawer = findViewById(R.id.drawer_layout);
+        toolbar = findViewById(R.id.toolbar);
+        navigationView = findViewById(R.id.nav_view);
+        fab.setOnClickListener(v -> navAction());
 
         setupToolbar();
+        setupPredictiveBack();
 
         navigationView.setNavigationItemSelectedListener(this);
 
         mBeaconManager = BeaconLocatorApp.from(this).getComponent().beaconManager();
 
-        checkPermissions();
+        boolean requestedPermissions = checkPermissions();
         verifyBluetooth();
 
-        WhiteListUtils.startAutoStartActivity(this);
+        if (!requestedPermissions && PermissionUtils.hasScanPermissions(this)) {
+            WhiteListUtils.startAutoStartActivity(this);
+        }
 
         readExtras();
 
@@ -139,9 +152,6 @@ public class MainNavigationActivity extends BaseActivity
 
     @Override
     protected void onDestroy() {
-        if (unbinder != null) {
-            unbinder.unbind();
-        }
         super.onDestroy();
     }
 
@@ -170,102 +180,78 @@ public class MainNavigationActivity extends BaseActivity
 
     }
 
-    @Override
-    public void onRequestPermissionsResult(int requestCode,
-                                           @NonNull String permissions[], int[] grantResults) {
-        switch (requestCode) {
-            case PERMISSION_REQUEST_COARSE_LOCATION: {
-                if (grantResults[0] == PackageManager.PERMISSION_GRANTED) {
-                    Log.d(Constants.TAG, "coarse location permission granted");
-                } else {
-                    final Dialog permFailedDialog = DialogBuilder.createSimpleOkErrorDialog(
-                            this,
-                            getString(R.string.dialog_error_functionality_limited),
-                            getString(R.string.error_message_location_access_not_granted)
-                    );
-                    permFailedDialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
-                        @Override
-                        public void onDismiss(DialogInterface dialog) {
-                            //finish();
-                        }
-                    });
-                    permFailedDialog.show();
-                }
-                return;
-            }
-        }
-    }
-
-    @TargetApi(23)
-    private void checkPermissions() {
+    private boolean checkPermissions() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
-            // Android M Permission check
-            if (this.checkSelfPermission(Manifest.permission.ACCESS_COARSE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
-
+            String[] missingScan = PermissionUtils.missingScanPermissions(this);
+            if (missingScan.length > 0) {
+                String[] allMissing = PermissionUtils.missingRuntimePermissions(this);
                 final Dialog permDialog = DialogBuilder.createSimpleOkErrorDialog(
                         this,
                         getString(R.string.dialog_error_need_location_access),
                         getString(R.string.error_message_location_access_need_tobe_granted)
                 );
-                permDialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
-                    @TargetApi(23)
-                    @Override
-                    public void onDismiss(DialogInterface dialog) {
-                        requestPermissions(new String[]{Manifest.permission.ACCESS_COARSE_LOCATION},
-                                PERMISSION_REQUEST_COARSE_LOCATION);
-                    }
-                });
+                permDialog.setOnDismissListener(dialog -> mPermissionsLauncher.launch(allMissing));
                 permDialog.show();
+                return true;
             }
         }
+        return false;
     }
 
-    @TargetApi(18)
     private void verifyBluetooth() {
-
+        if (!PermissionUtils.hasBluetoothConnectPermission(this)) {
+            return;
+        }
         try {
             if (!mBeaconManager.checkAvailability()) {
-
                 final Dialog bleDialog = DialogBuilder.createSimpleOkErrorDialog(
                         this,
                         getString(R.string.dialog_error_ble_not_enabled),
                         getString(R.string.error_message_please_enable_bluetooth)
                 );
-                bleDialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
-                    @Override
-                    public void onDismiss(DialogInterface dialog) {
-                        finish();
-                        System.exit(0);
-                    }
-                });
                 bleDialog.show();
-
             }
+        } catch (SecurityException e) {
+            Log.w(Constants.TAG, "Missing Bluetooth permission when checking availability", e);
         } catch (RuntimeException e) {
-
             final Dialog bleDialog = DialogBuilder.createSimpleOkErrorDialog(
                     this,
                     getString(R.string.dialog_error_ble_not_supported),
                     getString(R.string.error_message_bluetooth_le_not_supported)
             );
-            bleDialog.setOnDismissListener(new DialogInterface.OnDismissListener() {
-                @Override
-                public void onDismiss(DialogInterface dialog) {
-                    finish();
-                    System.exit(0);
-                }
-            });
             bleDialog.show();
         }
     }
 
-    @Override
-    public void onBackPressed() {
-        if (drawer.isDrawerOpen(GravityCompat.START)) {
-            drawer.closeDrawer(GravityCompat.START);
-        } else {
-            super.onBackPressed();
-        }
+    private void setupPredictiveBack() {
+        final OnBackPressedCallback drawerBackCallback = new OnBackPressedCallback(
+                drawer.isDrawerOpen(GravityCompat.START)
+        ) {
+            @Override
+            public void handleOnBackPressed() {
+                drawer.closeDrawer(GravityCompat.START);
+            }
+        };
+        getOnBackPressedDispatcher().addCallback(this, drawerBackCallback);
+        drawer.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
+            @Override
+            public void onDrawerOpened(@NonNull View drawerView) {
+                drawerBackCallback.setEnabled(true);
+            }
+
+            @Override
+            public void onDrawerClosed(@NonNull View drawerView) {
+                drawerBackCallback.setEnabled(false);
+            }
+
+            @Override
+            public void onDrawerSlide(@NonNull View drawerView, float slideOffset) {
+                drawerBackCallback.setEnabled(slideOffset > 0f);
+            }
+        });
+        drawer.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
+                drawerBackCallback.setEnabled(drawer.isDrawerOpen(GravityCompat.START))
+        );
     }
 
 
@@ -274,19 +260,14 @@ public class MainNavigationActivity extends BaseActivity
         // Handle navigation ui item clicks here.
         int id = item.getItemId();
 
-        switch (id) {
-            case R.id.nav_scan_radar:
-                launchRadarScanView();
-                break;
-            case R.id.nav_scan_around:
-                launchScanBeaconView();
-                break;
-            case R.id.nav_settings:
-                launchSettingsActivity();
-                break;
-            case R.id.nav_tracked_list:
-                launchTrackedListView();
-                break;
+        if (id == R.id.nav_scan_radar) {
+            launchRadarScanView();
+        } else if (id == R.id.nav_scan_around) {
+            launchScanBeaconView();
+        } else if (id == R.id.nav_settings) {
+            launchSettingsActivity();
+        } else if (id == R.id.nav_tracked_list) {
+            launchTrackedListView();
         }
 
         drawer.closeDrawer(GravityCompat.START);
@@ -295,7 +276,7 @@ public class MainNavigationActivity extends BaseActivity
 
 
     private void createOrResumeFragment(String fragmentTag) {
-        android.support.v4.app.FragmentManager fragmentManager = getSupportFragmentManager();
+        androidx.fragment.app.FragmentManager fragmentManager = getSupportFragmentManager();
         FragmentTransaction ft = fragmentManager.beginTransaction();
         boolean fragmentPopped = false;
 

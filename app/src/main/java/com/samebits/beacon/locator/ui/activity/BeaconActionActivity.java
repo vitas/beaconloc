@@ -22,27 +22,21 @@ import android.app.Activity;
 import android.content.Context;
 import android.content.Intent;
 import android.os.Bundle;
-import android.support.design.widget.TabLayout;
-import android.support.v4.view.ViewPager;
-import android.support.v7.app.ActionBar;
-import android.support.v7.widget.Toolbar;
+import com.google.android.material.tabs.TabLayout;
+import androidx.viewpager.widget.ViewPager;
+import androidx.appcompat.app.ActionBar;
+import androidx.appcompat.widget.Toolbar;
 
 import com.samebits.beacon.locator.R;
 import com.samebits.beacon.locator.model.ActionBeacon;
 import com.samebits.beacon.locator.ui.adapter.DetailFragmentPagerAdapter;
 import com.samebits.beacon.locator.util.Constants;
 
-import butterknife.BindView;
-import butterknife.ButterKnife;
-
 
 public class BeaconActionActivity extends BaseActivity implements ViewPager.OnPageChangeListener {
 
-    @BindView(R.id.toolbar)
     Toolbar toolbar;
-    @BindView(R.id.viewpager)
     ViewPager viewPager;
-    @BindView(R.id.sliding_tabs)
     TabLayout slidingTabs;
 
     private ActionBeacon mActionBeacon;
@@ -55,7 +49,10 @@ public class BeaconActionActivity extends BaseActivity implements ViewPager.OnPa
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_beacon);
-        ButterKnife.bind(this);
+        com.samebits.beacon.locator.util.EdgeToEdgeHelper.enableAndApply(this, findViewById(android.R.id.content));
+        toolbar = findViewById(R.id.toolbar);
+        viewPager = findViewById(R.id.viewpager);
+        slidingTabs = findViewById(R.id.sliding_tabs);
 
         setupToolbar();
         readExtras();

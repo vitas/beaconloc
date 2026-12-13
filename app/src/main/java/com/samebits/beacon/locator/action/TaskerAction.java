@@ -21,7 +21,10 @@ package com.samebits.beacon.locator.action;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
+import android.content.IntentFilter;
 import android.util.Log;
+
+import androidx.core.content.ContextCompat;
 
 import com.samebits.beacon.locator.R;
 import com.samebits.beacon.locator.model.NotificationAction;
@@ -54,7 +57,7 @@ public class TaskerAction extends NoneAction {
                         context.unregisterReceiver(this);
                     }
                 };
-                context.registerReceiver(broadcastRec, newIntent.getCompletionFilter());
+                registerCompletionReceiver(context, broadcastRec, newIntent.getCompletionFilter());
                 context.sendBroadcast(newIntent);
                 break;
             case NotEnabled:
@@ -70,6 +73,10 @@ public class TaskerAction extends NoneAction {
                 break;
         }
        return super.execute(context);
+    }
+
+    static void registerCompletionReceiver(Context context, BroadcastReceiver receiver, IntentFilter filter) {
+        ContextCompat.registerReceiver(context, receiver, filter, ContextCompat.RECEIVER_EXPORTED);
     }
 
     @Override

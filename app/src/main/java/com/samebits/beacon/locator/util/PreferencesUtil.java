@@ -21,7 +21,7 @@ package com.samebits.beacon.locator.util;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.os.Build;
-import android.preference.PreferenceManager;
+import androidx.preference.PreferenceManager;
 
 
 /**
@@ -58,6 +58,10 @@ public final class PreferencesUtil {
 
     public static boolean isBackgroundScan(Context context) {
         return getSharedPreferences(context).getBoolean("scan_background_switch", true);
+    }
+
+    public static void setBackgroundScan(Context context, boolean enabled) {
+        getSharedPreferences(context).edit().putBoolean("scan_background_switch", enabled).apply();
     }
 
     public static boolean isForegroundScan(Context context) {

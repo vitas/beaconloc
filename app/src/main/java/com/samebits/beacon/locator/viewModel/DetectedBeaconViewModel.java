@@ -18,7 +18,7 @@
 
 package com.samebits.beacon.locator.viewModel;
 
-import android.support.annotation.NonNull;
+import androidx.annotation.NonNull;
 
 import com.samebits.beacon.locator.model.IManagedBeacon;
 import com.samebits.beacon.locator.model.TrackedBeacon;

@@ -26,8 +26,8 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.os.Parcelable;
 import android.os.RemoteException;
-import android.support.annotation.NonNull;
-import android.support.v4.content.LocalBroadcastManager;
+import androidx.annotation.NonNull;
+import androidx.localbroadcastmanager.content.LocalBroadcastManager;
 import android.util.Log;
 
 import com.samebits.beacon.locator.data.DataManager;
@@ -42,14 +42,18 @@ import com.samebits.beacon.locator.model.TrackedBeacon;
 import com.samebits.beacon.locator.receiver.BeaconAlertReceiver;
 import com.samebits.beacon.locator.receiver.BeaconRegionReceiver;
 import com.samebits.beacon.locator.receiver.LocationReceiver;
+import com.samebits.beacon.locator.receiver.StopScanReceiver;
 import com.samebits.beacon.locator.ui.activity.MainNavigationActivity;
 import com.samebits.beacon.locator.util.BackgroundSwitchWatcher;
 import com.samebits.beacon.locator.util.BeaconUtil;
 import com.samebits.beacon.locator.util.Constants;
+import com.samebits.beacon.locator.util.ForegroundScanPolicy;
 import com.samebits.beacon.locator.util.NotificationBuilder;
+import com.samebits.beacon.locator.util.PermissionUtils;
 import com.samebits.beacon.locator.util.PreferencesUtil;
 
 import org.altbeacon.beacon.Beacon;
+import org.altbeacon.beacon.BeaconConsumer;
 import org.altbeacon.beacon.BeaconManager;
 import org.altbeacon.beacon.BeaconParser;
 import org.altbeacon.beacon.RangeNotifier;
@@ -60,8 +64,10 @@ import org.altbeacon.beacon.startup.RegionBootstrap;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.HashSet;
 import java.util.Iterator;
 import java.util.List;
+import java.util.Set;
 
 
 /**
@@ -76,6 +82,8 @@ public class BeaconLocatorApp extends Application implements BootstrapNotifier, 
     private BeaconManager mBeaconManager;
     private DataManager mDataManager;
     private RegionBootstrap mRegionBootstrap;
+    private final Set<BeaconConsumer> mUiConsumers = new HashSet<>();
+    private boolean mForegroundScanningActive = false;
     BeaconRegionReceiver mRegionReceiver;
     BeaconAlertReceiver mAlertReceiver;
     LocationReceiver mLocationReceiver;
@@ -156,24 +164,74 @@ public class BeaconLocatorApp extends Application implements BootstrapNotifier, 
         mBeaconManager.getBeaconParsers().add(new BeaconParser().setBeaconLayout("m:2-3=0215,i:4-19,i:20-21,i:22-23,p:24-24"));
         mBeaconManager.getBeaconParsers().add(new BeaconParser().setBeaconLayout("m:0-3=4c000215,i:4-19,i:20-21,i:22-23,p:24-24"));
 
-        mBeaconManager.setAndroidLScanningDisabled(true);
         mBeaconManager.setBackgroundScanPeriod(15000L);
         mBeaconManager.setForegroundBetweenScanPeriod(0L);      // default is 0L
         mBeaconManager.setForegroundScanPeriod(1100L);          // Default is 1100L
 
         mBackgroundSwitchWatcher = new BackgroundSwitchWatcher(this);
+        setScanSettings();
+    }
 
-        if (PreferencesUtil.isForegroundScan(this) && PreferencesUtil.isBackgroundScan(this)) {
+    public boolean isAppInForeground() {
+        return mBackgroundSwitchWatcher != null && mBackgroundSwitchWatcher.isAppInForeground();
+    }
 
-            startScanAsForegroundService();
+    public boolean isForegroundScanningActive() {
+        return mForegroundScanningActive;
+    }
 
-        } else {
+    public boolean isUiConsumerRegistered(@NonNull BeaconConsumer consumer) {
+        return mUiConsumers.contains(consumer);
+    }
 
-            stopScanAsForegroundService();
+    public void registerUiConsumer(@NonNull BeaconConsumer consumer) {
+        mUiConsumers.add(consumer);
+        if (mBeaconManager != null && !mBeaconManager.isBound(consumer)) {
+            mBeaconManager.bind(consumer);
         }
+    }
 
-        enableBackgroundScan(true);
+    public void unregisterUiConsumer(@NonNull BeaconConsumer consumer) {
+        mUiConsumers.remove(consumer);
+        if (mBeaconManager != null && mBeaconManager.isBound(consumer)) {
+            mBeaconManager.unbind(consumer);
+        }
+    }
 
+    private List<BeaconConsumer> unbindUiConsumersTemporarily() {
+        List<BeaconConsumer> rebound = new ArrayList<>();
+        if (mBeaconManager == null) {
+            return rebound;
+        }
+        for (BeaconConsumer consumer : new ArrayList<>(mUiConsumers)) {
+            if (mBeaconManager.isBound(consumer)) {
+                mBeaconManager.unbind(consumer);
+                rebound.add(consumer);
+            }
+        }
+        return rebound;
+    }
+
+    private void rebindUiConsumers(List<BeaconConsumer> consumers) {
+        if (mBeaconManager == null) {
+            return;
+        }
+        for (BeaconConsumer consumer : consumers) {
+            if (mUiConsumers.contains(consumer) && !mBeaconManager.isBound(consumer)) {
+                mBeaconManager.bind(consumer);
+            }
+        }
+    }
+
+    public void onAppForegrounded() {
+        if (mBeaconManager != null) {
+            mBeaconManager.setBackgroundMode(false);
+        }
+        syncForegroundScanningState(true);
+    }
+
+    public void onAppBackgrounded() {
+        syncForegroundScanningState(false);
     }
 
     private void setScanSettings() {
@@ -191,51 +249,100 @@ public class BeaconLocatorApp extends Application implements BootstrapNotifier, 
         }
     }
 
-
-    /**
-     * Here we switch between scan types when app in the foreground or background
-     * @param enable yes or no
-     */
-    public void enableBackgroundScan(boolean enable) {
-
+    public void syncForegroundScanningState(boolean canStartFgsNow) {
         if (mBeaconManager == null) return;
 
         setScanSettings();
 
-        boolean backgroundScanEnabled = PreferencesUtil.isBackgroundScan(this);
-        if (enable && backgroundScanEnabled) {
-            Log.d(Constants.TAG, "Enable background scan");
-            if (enableRegions()) {
-                mBeaconManager.setBackgroundMode(true);
-            } else {
-                Log.i(Constants.TAG, "Background scan is disabled, no cattailer to watch");
-            }
-        } else {
-            Log.d(Constants.TAG, "Disable background scan");
+        List<Region> enabledRegions = getAllEnabledRegions();
+        ForegroundScanPolicy.Decision decision = ForegroundScanPolicy.decide(
+                PreferencesUtil.isBackgroundScan(this),
+                PermissionUtils.hasScanPermissions(this),
+                enabledRegions.size(),
+                canStartFgsNow
+        );
+
+        switch (decision) {
+            case STOP_FGS:
+                stopForegroundScanningAndDisable();
+                break;
+            case START_OR_KEEP_FGS:
+                startOrUpdateForegroundScanning(enabledRegions);
+                break;
+            case KEEP_ONLY_IF_RUNNING:
+                if (mForegroundScanningActive) {
+                    mBeaconManager.setBackgroundMode(true);
+                }
+                break;
+        }
+    }
+
+    private void startOrUpdateForegroundScanning(List<Region> enabledRegions) {
+        boolean foregroundPref = PreferencesUtil.isForegroundScan(this);
+        boolean notificationConfigured = !foregroundPref || mBeaconManager.getForegroundServiceNotification() != null;
+        if (mForegroundScanningActive && mRegions.equals(enabledRegions) && notificationConfigured) {
+            return;
+        }
+
+        List<BeaconConsumer> reboundConsumers = unbindUiConsumersTemporarily();
+        try {
             disableRegions();
-            mBeaconManager.setBackgroundMode(false);
+            if (foregroundPref) {
+                startScanAsForegroundService();
+            } else {
+                stopScanAsForegroundService();
+            }
+            mRegions = new ArrayList<>(enabledRegions);
+            if (!mRegions.isEmpty()) {
+                mRegionBootstrap = new RegionBootstrap(this, mRegions);
+                mForegroundScanningActive = true;
+            }
+        } catch (SecurityException | IllegalStateException e) {
+            Log.w(Constants.TAG, "Unable to start foreground beacon scanning", e);
+            mForegroundScanningActive = false;
+        } finally {
+            rebindUiConsumers(reboundConsumers);
+        }
+    }
+
+    public void stopForegroundScanningAndDisable() {
+        Log.d(Constants.TAG, "Stopping foreground scanning and disabling regions");
+        List<BeaconConsumer> reboundConsumers = unbindUiConsumersTemporarily();
+        try {
+            disableRegions();
+            stopScanAsForegroundService();
+            mRegions = new ArrayList<>();
+            mForegroundScanningActive = false;
+            if (mBeaconManager != null) {
+                mBeaconManager.setBackgroundMode(false);
+            }
+        } finally {
+            if (isAppInForeground()) {
+                rebindUiConsumers(reboundConsumers);
+            }
+        }
+    }
+
+    /**
+     * Kept for legacy callers; delegates to safe Android 14-16 foreground scanning state machine.
+     */
+    public void enableBackgroundScan(boolean enable) {
+        if (enable) {
+            syncForegroundScanningState(isAppInForeground());
+        } else {
+            stopForegroundScanningAndDisable();
         }
     }
 
     private void disableRegions() {
-        if (mRegionBootstrap != null && mRegions != null) {
+        if (mRegionBootstrap != null) {
             try {
                 mRegionBootstrap.disable();
             } catch (Exception e) {
-                Log.e(Constants.TAG, "Disable Regisons", e);
+                Log.e(Constants.TAG, "Disable Regions", e);
             }
+            mRegionBootstrap = null;
         }
-    }
-
-    private boolean enableRegions() {
-        mRegions = getAllEnabledRegions();
-        if (mRegions.size() > 0) {
-            mRegionBootstrap = new RegionBootstrap(this, mRegions);
-            return true;
-        } else {
-            Log.d(Constants.TAG, "Ignore Background scan, no regions");
-        }
-        return false;
     }
 
     public void startScanAsForegroundService() {
@@ -247,15 +354,44 @@ public class BeaconLocatorApp extends Application implements BootstrapNotifier, 
             return;
         }
 
+        if (!PermissionUtils.hasScanPermissions(this)) {
+            Log.w(Constants.TAG, "Cannot start scan in foreground mode without scan permissions");
+            return;
+        }
+
         NotificationBuilder notificationBuilder = new NotificationBuilder(this);
 
-        PendingIntent notificationIntent = PendingIntent.getActivity(this, 0,
-                new Intent(this, MainNavigationActivity.class), PendingIntent.FLAG_UPDATE_CURRENT);
+        PendingIntent notificationIntent = PendingIntent.getActivity(
+                this,
+                0,
+                new Intent(this, MainNavigationActivity.class),
+                PermissionUtils.pendingIntentImmutableFlags(PendingIntent.FLAG_UPDATE_CURRENT)
+        );
 
-        notificationBuilder.createNotificationService(getString(R.string.text_scan_foreground_service), notificationIntent);
+        Intent stopIntent = new Intent(this, StopScanReceiver.class);
+        stopIntent.setAction(Constants.ACTION_STOP_FOREGROUND_SCAN);
+        PendingIntent stopPendingIntent = PendingIntent.getBroadcast(
+                this,
+                1,
+                stopIntent,
+                PermissionUtils.pendingIntentImmutableFlags(PendingIntent.FLAG_UPDATE_CURRENT)
+        );
 
-        mBeaconManager.enableForegroundServiceScanning(notificationBuilder.getBuilder().build(), Constants.FOREGROUND_NOTIFICATION_ID);
+        notificationBuilder.createNotificationService(
+                getString(R.string.text_scan_foreground_service),
+                notificationIntent,
+                stopPendingIntent
+        );
 
+        try {
+            mBeaconManager.enableForegroundServiceScanning(
+                    notificationBuilder.getBuilder().build(),
+                    Constants.FOREGROUND_NOTIFICATION_ID
+            );
+            mBeaconManager.setEnableScheduledScanJobs(false);
+        } catch (SecurityException | IllegalStateException e) {
+            Log.w(Constants.TAG, "Failed to enable foreground service scanning", e);
+        }
     }
 
     public void stopScanAsForegroundService() {
@@ -267,7 +403,11 @@ public class BeaconLocatorApp extends Application implements BootstrapNotifier, 
             return;
         }
 
-        mBeaconManager.disableForegroundServiceScanning();
+        try {
+            mBeaconManager.disableForegroundServiceScanning();
+        } catch (IllegalStateException e) {
+            Log.w(Constants.TAG, "Failed to disable foreground service scanning", e);
+        }
     }
 
     public List<Region> getAllEnabledRegions() {
