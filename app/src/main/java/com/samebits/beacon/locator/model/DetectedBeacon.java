@@ -35,7 +35,11 @@ public class DetectedBeacon extends Beacon implements IManagedBeacon {
     public static final int TYPE_EDDYSTONE_TLM = 32;
     public static final int TYPE_EDDYSTONE_UID = 0;
     public static final int TYPE_EDDYSTONE_URL = 16;
-    public static final int TYPE_IBEACON_ALTBEACON = 1;
+    /**
+     * Beacon type code of the AltBeacon layout ("m:2-3=beac").
+     * iBeacon layouts use 0x0215 / 0x4c000215 instead.
+     */
+    public static final int TYPE_ALTBEACON = 0xbeac;
 
     protected long mLastSeen;
 
@@ -103,10 +107,11 @@ public class DetectedBeacon extends Beacon implements IManagedBeacon {
 
     @Override
     public BeaconType getBeaconType() {
+        if (getBeaconTypeCode() == TYPE_ALTBEACON) {
+            return BeaconType.ALTBEACON;
+        }
         if (isEddystone()) {
             switch (getBeaconTypeCode()) {
-                case TYPE_IBEACON_ALTBEACON:
-                    return BeaconType.ALTBEACON;
                 case TYPE_EDDYSTONE_TLM:
                     return BeaconType.EDDYSTONE_TLM;
                 case TYPE_EDDYSTONE_UID:

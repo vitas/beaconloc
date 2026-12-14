@@ -61,7 +61,7 @@ public class BeaconRegionReceiver extends BroadcastReceiver {
                     mActionExecutor = BeaconLocatorApp.from(context).getComponent().actionExecutor();
                     for (ActionBeacon actionBeacon : actions) {
                         // load action from db
-                        IAction action = ActionExecutor.actionBuilder(actionBeacon.getActionType(), actionBeacon.getActionParam(), actionBeacon.getNotification());
+                        IAction action = ActionExecutor.actionBuilder(actionBeacon);
                         if (action != null) {
                             String resMessage = mActionExecutor.storeAndExecute(action);
                             if (resMessage != null ) {

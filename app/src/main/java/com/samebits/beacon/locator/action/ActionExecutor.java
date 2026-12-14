@@ -41,6 +41,19 @@ public class ActionExecutor {
         this.mContext = context;
     }
 
+    /**
+     * Builds the action configured for the given beacon, passing beacon context to actions
+     * that can use it (e.g. broadcast intent extras).
+     */
+    public static IAction actionBuilder(ActionBeacon actionBeacon) {
+        IAction action = actionBuilder(actionBeacon.getActionType(), actionBeacon.getActionParam(),
+                actionBeacon.getNotification());
+        if (action instanceof IntentAction) {
+            ((IntentAction) action).setActionBeacon(actionBeacon);
+        }
+        return action;
+    }
+
     public static IAction actionBuilder(ActionBeacon.ActionType type, String param, NotificationAction notification) {
         switch (type) {
             case ACTION_NONE:

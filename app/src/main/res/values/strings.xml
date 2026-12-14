@@ -215,6 +215,9 @@
     <string name="action_start_application_error">Can not start application, not exists</string>
     <string name="action_silent_dnd_permission_required">Do Not Disturb access is required to change ringer mode</string>
     <string name="notification_tap_to_open_url">Tap to open %1$s</string>
+    <string name="notification_channel_vibrate">Beacon events (vibrate)</string>
+    <string name="notification_channel_silent">Beacon events (no vibration)</string>
+    <string name="notification_channel_description">Notifications triggered by beacon actions</string>
     <string name="notification_tap_to_open_app">Tap to open %1$s</string>
     <string name="action_action_param_is_required">You have to provide a parameter for the action
     </string>

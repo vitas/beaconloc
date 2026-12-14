@@ -19,23 +19,26 @@
 package com.samebits.beacon.locator.action;
 
 import android.content.Context;
-import android.net.Uri;
+import android.util.Log;
 
 import com.samebits.beacon.locator.R;
 import com.samebits.beacon.locator.model.NotificationAction;
+import com.samebits.beacon.locator.util.Constants;
 
 import java.io.BufferedInputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.net.HttpURLConnection;
+import java.net.MalformedURLException;
 import java.net.URL;
-
-import javax.net.ssl.HttpsURLConnection;
+import java.util.Locale;
 
 /**
  * Created by vitas on 04/03/16.
  */
 public class UrlAction extends NoneAction {
+
+    private static final int TIMEOUT_MS = 15000;
 
     public UrlAction(String param, NotificationAction notification) {
         super(param, notification);
@@ -43,49 +46,56 @@ public class UrlAction extends NoneAction {
 
     @Override
     public String execute(Context context) {
-        try {
-            Uri.parse(param);
-
-            if (param.startsWith("http://")) {
-                new CallUrl<>(param).start();
-            }
-
-            if (param.startsWith("https://")) {
-                new CallUrl<HttpsURLConnection>(param).start();
-            }
-        } catch (Exception e) {
+        if (isParamEmpty()) {
+            return super.execute(context);
+        }
+        if (!isHttpUrl(param)) {
             return context.getString(R.string.action_urlaction_error);
         }
+        try {
+            new URL(param);
+        } catch (MalformedURLException e) {
+            return context.getString(R.string.action_urlaction_error);
+        }
+        new CallUrl(param).start();
         return super.execute(context);
     }
 
-    private class CallUrl<T extends HttpURLConnection> extends Thread {
+    static boolean isHttpUrl(String url) {
+        String lower = url.trim().toLowerCase(Locale.ROOT);
+        return lower.startsWith("http://") || lower.startsWith("https://");
+    }
+
+    private static class CallUrl extends Thread {
 
         final String url;
 
-        public CallUrl(String url) {
-            this.url = url;
+        CallUrl(String url) {
+            this.url = url.trim();
         }
 
         @Override
         public void run() {
+            HttpURLConnection urlConnection = null;
             try {
-                T urlConnection = (T) new URL(url).openConnection();
-                try {
-                    InputStream in = new BufferedInputStream(urlConnection.getInputStream());
-                    readStream(in);
-                } finally {
+                urlConnection = (HttpURLConnection) new URL(url).openConnection();
+                urlConnection.setConnectTimeout(TIMEOUT_MS);
+                urlConnection.setReadTimeout(TIMEOUT_MS);
+                int code = urlConnection.getResponseCode();
+                if (code >= 400) {
+                    Log.w(Constants.TAG, "UrlAction: " + url + " responded with HTTP " + code);
+                    return;
+                }
+                InputStream in = new BufferedInputStream(urlConnection.getInputStream());
+                in.close();
+            } catch (IOException e) {
+                Log.w(Constants.TAG, "UrlAction: failed to call " + url, e);
+            } finally {
+                if (urlConnection != null) {
                     urlConnection.disconnect();
                 }
-            } catch (IOException e) {
-                // nothing to do.
             }
         }
-    }
-
-    private void readStream(InputStream in) throws IOException  {
-        // nothing to do.
-        in.close();
     }
 
     @Override

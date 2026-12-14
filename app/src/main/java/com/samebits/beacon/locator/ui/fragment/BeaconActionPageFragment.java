@@ -84,8 +84,7 @@ public class BeaconActionPageFragment extends PageBeaconFragment {
         testButton.setOnPreferenceClickListener(new Preference.OnPreferenceClickListener() {
             @Override
             public boolean onPreferenceClick(Preference arg0) {
-                IAction action = mActionExecutor.actionBuilder(mActionBeacon.getActionType(),
-                        mActionBeacon.getActionParam(), mActionBeacon.getNotification());
+                IAction action = ActionExecutor.actionBuilder(mActionBeacon);
                 String resMessage = mActionExecutor.storeAndExecute(action);
                 if (resMessage != null ) {
                     Toast.makeText(getActivity(), resMessage, Toast.LENGTH_LONG).show();

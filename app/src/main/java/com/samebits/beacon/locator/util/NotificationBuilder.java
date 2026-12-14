@@ -51,7 +51,13 @@ public class NotificationBuilder {
     private long[] mVibrate_pattern = new long[]{500, 500};
     private NotificationManagerCompat mNotificationManager;
     NotificationChannel mNotificationChannel;
-    public static String NOTIFICATION_CHANNEL_ID = "beacon_locator_channel_01";
+    /**
+     * Legacy single channel. Android 8+ ignores vibration changes on an existing channel,
+     * so a single channel made it impossible to switch vibration off (issue #21).
+     */
+    static final String LEGACY_NOTIFICATION_CHANNEL_ID = "beacon_locator_channel_01";
+    public static final String NOTIFICATION_CHANNEL_VIBRATE_ID = "beacon_locator_channel_vibrate";
+    public static final String NOTIFICATION_CHANNEL_SILENT_ID = "beacon_locator_channel_silent";
     String NOTIFICATION_CHANNEL_SERVICE_ID = "beacon_locator_channel_service";
 
 
@@ -66,20 +72,27 @@ public class NotificationBuilder {
 
         NotificationManager notificationManager = (NotificationManager) mContext.getSystemService(Context.NOTIFICATION_SERVICE);
 
+        final String channelId = vibrate ? NOTIFICATION_CHANNEL_VIBRATE_ID : NOTIFICATION_CHANNEL_SILENT_ID;
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
 
-            mNotificationChannel = new NotificationChannel(NOTIFICATION_CHANNEL_ID,
-                    title, NotificationManager.IMPORTANCE_HIGH);
+            notificationManager.deleteNotificationChannel(LEGACY_NOTIFICATION_CHANNEL_ID);
+
+            mNotificationChannel = new NotificationChannel(channelId,
+                    mContext.getString(vibrate
+                            ? R.string.notification_channel_vibrate
+                            : R.string.notification_channel_silent),
+                    NotificationManager.IMPORTANCE_HIGH);
 
             // Configure the notification channel.
-            mNotificationChannel.setDescription("beacon location notification channel");
+            mNotificationChannel.setDescription(mContext.getString(R.string.notification_channel_description));
             mNotificationChannel.enableLights(true);
 
             if (vibrate) {
                 mNotificationChannel.setVibrationPattern(mVibrate_pattern);
                 mNotificationChannel.enableVibration(true);
             } else {
+                mNotificationChannel.setVibrationPattern(null);
                 mNotificationChannel.enableVibration(false);
             }
 
@@ -100,7 +113,7 @@ public class NotificationBuilder {
             notificationManager.createNotificationChannel(mNotificationChannel);
         }
 
-        mBuilder = new NotificationCompat.Builder(mContext, NOTIFICATION_CHANNEL_ID);
+        mBuilder = new NotificationCompat.Builder(mContext, channelId);
 
         mBuilder.setAutoCancel(true)
                 .setDefaults(vibrate?(Notification.DEFAULT_LIGHTS | Notification.DEFAULT_VIBRATE):Notification.DEFAULT_LIGHTS)
