@@ -74,7 +74,7 @@ public class NotificationBuilder {
 
         final String channelId = vibrate ? NOTIFICATION_CHANNEL_VIBRATE_ID : NOTIFICATION_CHANNEL_SILENT_ID;
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && notificationManager != null) {
 
             notificationManager.deleteNotificationChannel(LEGACY_NOTIFICATION_CHANNEL_ID);
 
@@ -141,7 +141,7 @@ public class NotificationBuilder {
 
         NotificationManager notificationManager = (NotificationManager) mContext.getSystemService(Context.NOTIFICATION_SERVICE);
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && notificationManager != null) {
             mNotificationChannel = new NotificationChannel(NOTIFICATION_CHANNEL_SERVICE_ID,
                     mContext.getString(R.string.text_scan_foreground_service), NotificationManager.IMPORTANCE_LOW);
 

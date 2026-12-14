@@ -46,6 +46,9 @@ public class ActionExecutor {
      * that can use it (e.g. broadcast intent extras).
      */
     public static IAction actionBuilder(ActionBeacon actionBeacon) {
+        if (actionBeacon == null) {
+            return null;
+        }
         IAction action = actionBuilder(actionBeacon.getActionType(), actionBeacon.getActionParam(),
                 actionBeacon.getNotification());
         if (action instanceof IntentAction) {

@@ -49,15 +49,16 @@ public class UrlAction extends NoneAction {
         if (isParamEmpty()) {
             return super.execute(context);
         }
-        if (!isHttpUrl(param)) {
+        String trimmedUrl = param.trim();
+        if (!isHttpUrl(trimmedUrl)) {
             return context.getString(R.string.action_urlaction_error);
         }
         try {
-            new URL(param);
+            new URL(trimmedUrl);
         } catch (MalformedURLException e) {
             return context.getString(R.string.action_urlaction_error);
         }
-        new CallUrl(param).start();
+        new CallUrl(trimmedUrl).start();
         return super.execute(context);
     }
 
@@ -86,8 +87,9 @@ public class UrlAction extends NoneAction {
                     Log.w(Constants.TAG, "UrlAction: " + url + " responded with HTTP " + code);
                     return;
                 }
-                InputStream in = new BufferedInputStream(urlConnection.getInputStream());
-                in.close();
+                try (InputStream ignored = new BufferedInputStream(urlConnection.getInputStream())) {
+                    // Drain/open stream to ensure request completion.
+                }
             } catch (IOException e) {
                 Log.w(Constants.TAG, "UrlAction: failed to call " + url, e);
             } finally {
