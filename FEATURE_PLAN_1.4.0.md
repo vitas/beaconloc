@@ -1,6 +1,6 @@
 # Beacon Locator 1.4.0: Feature Plan
 
-**Base:** `release/no-fgs-1.3.1` (1.3.1 / versionCode 124, targetSdk 36, AltBeacon 2.21.2, no foreground service)
+**Base:** `no-fgs` (based on `release/no-fgs-1.3.1`: 1.3.1 / versionCode 124, targetSdk 36, AltBeacon 2.21.2, no foreground service)
 **Target:** 1.4.0 / versionCode 125
 **Theme:** make the app a reliable trigger for home automation, and make it easy to see *why* an action did or didn't fire.
 
@@ -13,16 +13,16 @@
 
 ---
 
-## 1. Already done: bug fixes (branch `fix/issues-12-21-27-32`, commit `3c5c13b`)
+## 1. Already done: bug fixes (in `no-fgs`: `3c5c13b`, `dc1503d`; in `master`: `366b1f7`, `4cdca0c`)
 
 | Issue | Fix |
 |---|---|
 | #32 | AltBeacon is detected by its `0xbeac` type code |
 | #21 | Separate vibrating and silent notification channels (Android 8+ ignores vibration changes on an existing channel) |
-| #27 | Cleartext `http://` allowed for URL actions; invalid URLs show an error; timeouts and logging added |
+| #27 | Cleartext `http://` allowed for URL actions; invalid URLs show an error; URL trimming, null guards, timeouts, logging, and loopback HTTP tests added |
 | #12 | Broadcast Intent carries the `beacon_id`, `beacon_name`, `uuid`, `major`, `minor` and `event` extras |
 
-**Todo:** merge into the 1.4.0 release branch.
+Already integrated into `no-fgs` (Play Store no-FGS line) and `master`.
 
 ---
 
@@ -127,7 +127,7 @@ Export tracked beacons, their actions and notification settings to JSON through 
 
 ```mermaid
 flowchart LR
-    A["M1: Merge fixes #12 #21 #27 #32"] --> B["M2: F1 placeholders + F2 Tasker vars"]
+    A["M1: Bump version on no-fgs to 1.4.0 / 125"] --> B["M2: F1 placeholders + F2 Tasker vars"]
     B --> C["M3: F4 event log + F5 diagnostics"]
     C --> D["M4: P2 features as time allows (F3, F6, F7, F8)"]
     D --> E["M5: Release 1.4.0"]
@@ -135,7 +135,7 @@ flowchart LR
 
 | Milestone | Scope | Effort |
 |---|---|---|
-| M1 | Merge `fix/issues-12-21-27-32` into the release branch, bump version to 1.4.0 / 125 | S |
+| M1 | Cut 1.4.0 work from `no-fgs` (fixes already included), bump version to 1.4.0 / 125 | S |
 | M2 | F1, F2 | ~1 day |
 | M3 | F4, F5 | ~2–3 days |
 | M4 | F3, F6, F7, F8, picked by priority | ~3–4 days |
