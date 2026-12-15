@@ -44,9 +44,34 @@ Please, do hesitate to contact us if you have some ideas about new features or w
 <img src="https://cloud.githubusercontent.com/assets/415304/12170838/d8c3fb22-b544-11e5-8ecd-f56ed1f51097.png" width="256">
 
 
+## Build variants (`play` vs `full`)
+
+Beacon Locator is built from a single codebase (`master`) in two Gradle product flavors under the `distribution` dimension:
+
+| Variant | Target | Background scanning | Permissions |
+|---|---|---|---|
+| **`play`** | Google Play | System-scheduled (`AltBeacon ScanJob`), no persistent notification | No `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_LOCATION` |
+| **`full`** | F-Droid / direct APK | Continuous foreground service with a persistent notification (faster detection) | Includes `FOREGROUND_SERVICE` and `FOREGROUND_SERVICE_LOCATION` |
+
+**Why two variants?** Google Play restricts `FOREGROUND_SERVICE_LOCATION` for general-purpose apps. The `play` flavor removes foreground service permissions and `foregroundServiceType="location"` so the app complies with Play Store policy, while the `full` flavor keeps foreground service scanning for users who install via F-Droid or build from source.
+
+### Building and testing
+
+```bash
+# Google Play build (no foreground service)
+./gradlew :app:bundlePlayRelease
+./gradlew :app:assemblePlayRelease
+
+# Full build (with foreground service)
+./gradlew :app:assembleFullRelease
+
+# Run unit tests for both variants
+./gradlew :app:testPlayDebugUnitTest :app:testFullDebugUnitTest
+```
+
 ## Limitations
 
-Android 4.3 with Bluetooth 4.0 LE or newer is required.
+Android 5.0 (API 21) with Bluetooth 4.0 LE or newer is required.
 
 ## License
 
