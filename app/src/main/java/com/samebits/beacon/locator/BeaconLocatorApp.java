@@ -278,8 +278,9 @@ public class BeaconLocatorApp extends Application implements BootstrapNotifier, 
     }
 
     private void startOrUpdateForegroundScanning(List<Region> enabledRegions) {
-        boolean foregroundPref = PreferencesUtil.isForegroundScan(this);
-        boolean notificationConfigured = !foregroundPref || mBeaconManager.getForegroundServiceNotification() != null;
+        boolean useForegroundService = BuildConfig.ALLOW_FOREGROUND_SERVICE
+                && PreferencesUtil.isForegroundScan(this);
+        boolean notificationConfigured = !useForegroundService || mBeaconManager.getForegroundServiceNotification() != null;
         if (mForegroundScanningActive && mRegions.equals(enabledRegions) && notificationConfigured) {
             return;
         }
@@ -287,7 +288,7 @@ public class BeaconLocatorApp extends Application implements BootstrapNotifier, 
         List<BeaconConsumer> reboundConsumers = unbindUiConsumersTemporarily();
         try {
             disableRegions();
-            if (foregroundPref) {
+            if (useForegroundService) {
                 startScanAsForegroundService();
             } else {
                 stopScanAsForegroundService();
@@ -298,7 +299,7 @@ public class BeaconLocatorApp extends Application implements BootstrapNotifier, 
                 mForegroundScanningActive = true;
             }
         } catch (SecurityException | IllegalStateException e) {
-            Log.w(Constants.TAG, "Unable to start foreground beacon scanning", e);
+            Log.w(Constants.TAG, "Unable to start beacon scanning", e);
             mForegroundScanningActive = false;
         } finally {
             rebindUiConsumers(reboundConsumers);
@@ -346,6 +347,10 @@ public class BeaconLocatorApp extends Application implements BootstrapNotifier, 
     }
 
     public void startScanAsForegroundService() {
+        if (!BuildConfig.ALLOW_FOREGROUND_SERVICE) {
+            Log.d(Constants.TAG, "Foreground service scanning disabled in this flavor; using AltBeacon ScanJob");
+            return;
+        }
 
         Log.d(Constants.TAG, "Init: Enable as foreground service scan");
 
@@ -405,6 +410,9 @@ public class BeaconLocatorApp extends Application implements BootstrapNotifier, 
 
         try {
             mBeaconManager.disableForegroundServiceScanning();
+            if (!BuildConfig.ALLOW_FOREGROUND_SERVICE) {
+                mBeaconManager.setEnableScheduledScanJobs(true);
+            }
         } catch (IllegalStateException e) {
             Log.w(Constants.TAG, "Failed to disable foreground service scanning", e);
         }

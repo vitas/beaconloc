@@ -106,19 +106,31 @@ public class ForegroundServiceLifecycleIntegrationTest {
 
         app.syncForegroundScanningState(true);
 
-        assertTrue("FGS scanning must be active", app.isForegroundScanningActive());
-        assertNotNull(
-                "AltBeacon foreground service notification must be configured even when UI consumer was bound",
-                beaconManager.getForegroundServiceNotification()
-        );
-        assertTrue("UI consumer should remain registered after FGS configuration", app.isUiConsumerRegistered(uiConsumer));
+        assertTrue("Scanning must be active", app.isForegroundScanningActive());
+        if (BuildConfig.ALLOW_FOREGROUND_SERVICE) {
+            assertNotNull(
+                    "AltBeacon foreground service notification must be configured in full flavor",
+                    beaconManager.getForegroundServiceNotification()
+            );
+        } else {
+            assertNull(
+                    "Foreground service notification must NOT be configured in play flavor",
+                    beaconManager.getForegroundServiceNotification()
+            );
+        }
+        assertTrue("UI consumer should remain registered after sync", app.isUiConsumerRegistered(uiConsumer));
     }
 
     @Test
     public void stopScanReceiver_stopsFgsAndClearsNotificationWhenUiConsumerUnboundOnStop() {
         app.registerUiConsumer(uiConsumer);
         app.syncForegroundScanningState(true);
-        assertNotNull(beaconManager.getForegroundServiceNotification());
+        assertTrue(app.isForegroundScanningActive());
+        if (BuildConfig.ALLOW_FOREGROUND_SERVICE) {
+            assertNotNull(beaconManager.getForegroundServiceNotification());
+        } else {
+            assertNull(beaconManager.getForegroundServiceNotification());
+        }
 
         // App moves to background -> ScanFragment.onStop() unregisters UI consumer
         app.unregisterUiConsumer(uiConsumer);

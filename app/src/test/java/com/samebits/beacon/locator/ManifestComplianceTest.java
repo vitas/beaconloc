@@ -38,9 +38,15 @@ public class ManifestComplianceTest {
         assertTrue("Missing BLUETOOTH_SCAN", perms.contains(Manifest.permission.BLUETOOTH_SCAN));
         assertTrue("Missing BLUETOOTH_CONNECT", perms.contains(Manifest.permission.BLUETOOTH_CONNECT));
         assertTrue("Missing ACCESS_FINE_LOCATION", perms.contains(Manifest.permission.ACCESS_FINE_LOCATION));
-        assertTrue("Missing FOREGROUND_SERVICE", perms.contains(Manifest.permission.FOREGROUND_SERVICE));
-        assertTrue("Missing FOREGROUND_SERVICE_LOCATION", perms.contains(Manifest.permission.FOREGROUND_SERVICE_LOCATION));
         assertTrue("Missing POST_NOTIFICATIONS", perms.contains(Manifest.permission.POST_NOTIFICATIONS));
+
+        if (BuildConfig.ALLOW_FOREGROUND_SERVICE) {
+            assertTrue("Missing FOREGROUND_SERVICE in full flavor", perms.contains(Manifest.permission.FOREGROUND_SERVICE));
+            assertTrue("Missing FOREGROUND_SERVICE_LOCATION in full flavor", perms.contains(Manifest.permission.FOREGROUND_SERVICE_LOCATION));
+        } else {
+            assertFalse("Must NOT declare FOREGROUND_SERVICE in play flavor", perms.contains(Manifest.permission.FOREGROUND_SERVICE));
+            assertFalse("Must NOT declare FOREGROUND_SERVICE_LOCATION in play flavor", perms.contains(Manifest.permission.FOREGROUND_SERVICE_LOCATION));
+        }
 
         assertFalse("Must NOT declare ACCESS_BACKGROUND_LOCATION", perms.contains(Manifest.permission.ACCESS_BACKGROUND_LOCATION));
         assertFalse("Must NOT declare SYSTEM_ALERT_WINDOW", perms.contains(Manifest.permission.SYSTEM_ALERT_WINDOW));
@@ -63,10 +69,17 @@ public class ManifestComplianceTest {
         }
         assertNotNull("BeaconService must be present in merged manifest", beaconService);
         assertFalse("BeaconService must not be exported", beaconService.exported);
-        assertTrue(
-                "BeaconService must include FOREGROUND_SERVICE_TYPE_LOCATION",
-                (beaconService.getForegroundServiceType() & ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) != 0
-        );
+        if (BuildConfig.ALLOW_FOREGROUND_SERVICE) {
+            assertTrue(
+                    "BeaconService must include FOREGROUND_SERVICE_TYPE_LOCATION in full flavor",
+                    (beaconService.getForegroundServiceType() & ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) != 0
+            );
+        } else {
+            assertTrue(
+                    "BeaconService must NOT declare FOREGROUND_SERVICE_TYPE_LOCATION in play flavor",
+                    (beaconService.getForegroundServiceType() & ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION) == 0
+            );
+        }
     }
 
     @Test

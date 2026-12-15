@@ -1,19 +1,19 @@
 # Beacon Locator 1.4.0: Feature Plan
 
-**Base:** `no-fgs` (based on `release/no-fgs-1.3.1`: 1.3.1 / versionCode 124, targetSdk 36, AltBeacon 2.21.2, no foreground service)
+**Base:** `master` (unified via Gradle `distribution` flavors: `play` = no FGS for Google Play, `full` = with FGS; 1.3.1 / versionCode 124, targetSdk 36, AltBeacon 2.21.2)
 **Target:** 1.4.0 / versionCode 125
 **Theme:** make the app a reliable trigger for home automation, and make it easy to see *why* an action did or didn't fire.
 
 ## Constraints
 
-- **No foreground service.** 1.3.1 deliberately dropped `FOREGROUND_SERVICE_LOCATION`. Background scans are scheduled by the system (AltBeacon `ScanJob`), so short background intervals (#31, #35) stay out of scope.
+- **No foreground service in `play` flavor.** The `play` flavor strips `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_LOCATION` and `foregroundServiceType="location"` (`BuildConfig.ALLOW_FOREGROUND_SERVICE == false`), using AltBeacon `ScanJob` instead. The `full` flavor keeps foreground service scanning for sideload/F-Droid builds. Short background intervals (#31, #35) stay out of scope for `play`.
 - **No new dangerous permissions.** No `ACCESS_BACKGROUND_LOCATION`, no `SYSTEM_ALERT_WINDOW` (`ManifestComplianceTest` enforces this).
 - **Backward-compatible data.** The DB schema (currently version 1, with no migrations so far) and preference keys must migrate cleanly (`PreferencesKeysCompatibilityTest`).
 - Every change ships with Robolectric tests, written test-first.
 
 ---
 
-## 1. Already done: bug fixes (in `no-fgs`: `3c5c13b`, `dc1503d`; in `master`: `366b1f7`, `4cdca0c`)
+## 1. Already done: bug fixes & flavor split (on `master`)
 
 | Issue | Fix |
 |---|---|
@@ -21,8 +21,7 @@
 | #21 | Separate vibrating and silent notification channels (Android 8+ ignores vibration changes on an existing channel) |
 | #27 | Cleartext `http://` allowed for URL actions; invalid URLs show an error; URL trimming, null guards, timeouts, logging, and loopback HTTP tests added |
 | #12 | Broadcast Intent carries the `beacon_id`, `beacon_name`, `uuid`, `major`, `minor` and `event` extras |
-
-Already integrated into `no-fgs` (Play Store no-FGS line) and `master`.
+| — | Split `play` (no-FGS) and `full` (FGS) Gradle flavors so all future work happens on `master` |
 
 ---
 
@@ -127,15 +126,15 @@ Export tracked beacons, their actions and notification settings to JSON through 
 
 ```mermaid
 flowchart LR
-    A["M1: Bump version on no-fgs to 1.4.0 / 125"] --> B["M2: F1 placeholders + F2 Tasker vars"]
+    A["M1: Bump version on master to 1.4.0 / 125"] --> B["M2: F1 placeholders + F2 Tasker vars"]
     B --> C["M3: F4 event log + F5 diagnostics"]
     C --> D["M4: P2 features as time allows (F3, F6, F7, F8)"]
-    D --> E["M5: Release 1.4.0"]
+    D --> E["M5: Release 1.4.0 (play + full)"]
 ```
 
 | Milestone | Scope | Effort |
 |---|---|---|
-| M1 | Cut 1.4.0 work from `no-fgs` (fixes already included), bump version to 1.4.0 / 125 | S |
+| M1 | Bump version on `master` to 1.4.0 / 125 (flavors and fixes already in place) | S |
 | M2 | F1, F2 | ~1 day |
 | M3 | F4, F5 | ~2–3 days |
 | M4 | F3, F6, F7, F8, picked by priority | ~3–4 days |
@@ -143,7 +142,7 @@ flowchart LR
 
 ## 5. Release checklist
 
-- [ ] `./gradlew :app:testDebugUnitTest :app:lintDebug` is green, with no new lint errors
+- [ ] `./gradlew :app:testPlayDebugUnitTest :app:testFullDebugUnitTest :app:lintPlayDebug :app:lintFullDebug` is green, with no new lint errors
 - [ ] DB migration from 1.3.1 (schema v1 to v2) covered by a new upgrade test: existing beacons and actions survive
 - [ ] Manual check on at least one Android 14+ and one Android 10–12 device:
   - [ ] AltBeacon shows the correct type
