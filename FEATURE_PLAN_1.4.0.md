@@ -1,7 +1,7 @@
 # Beacon Locator 1.4.0: Feature Plan
 
-**Base:** `master` (unified via Gradle `distribution` flavors: `play` = no FGS for Google Play, `full` = with FGS; 1.3.1 / versionCode 124, targetSdk 36, AltBeacon 2.21.2)
-**Target:** 1.4.0 / versionCode 125
+**Base:** `master` (unified via Gradle `distribution` flavors: `play` = no FGS for Google Play, `full` = with FGS; 1.3.2 / versionCode 126, targetSdk 36, AltBeacon 2.21.2)
+**Target:** 1.4.0 / versionCode 127
 **Theme:** make the app a reliable trigger for home automation, and make it easy to see *why* an action did or didn't fire.
 
 ## Constraints
@@ -126,7 +126,7 @@ Export tracked beacons, their actions and notification settings to JSON through 
 
 ```mermaid
 flowchart LR
-    A["M1: Bump version on master to 1.4.0 / 125"] --> B["M2: F1 placeholders + F2 Tasker vars"]
+    A["M1: Bump version on master to 1.4.0 / 127"] --> B["M2: F1 placeholders + F2 Tasker vars"]
     B --> C["M3: F4 event log + F5 diagnostics"]
     C --> D["M4: P2 features as time allows (F3, F6, F7, F8)"]
     D --> E["M5: Release 1.4.0 (play + full)"]
@@ -134,7 +134,7 @@ flowchart LR
 
 | Milestone | Scope | Effort |
 |---|---|---|
-| M1 | Bump version on `master` to 1.4.0 / 125 (flavors and fixes already in place) | S |
+| M1 | Bump version on `master` to 1.4.0 / 127 (flavors and fixes already in place) | S |
 | M2 | F1, F2 | ~1 day |
 | M3 | F4, F5 | ~2–3 days |
 | M4 | F3, F6, F7, F8, picked by priority | ~3–4 days |
