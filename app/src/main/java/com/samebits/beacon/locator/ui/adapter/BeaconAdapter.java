@@ -18,14 +18,16 @@
 
 package com.samebits.beacon.locator.ui.adapter;
 
+import android.view.View;
+
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.samebits.beacon.locator.model.IManagedBeacon;
 import com.samebits.beacon.locator.ui.fragment.BeaconFragment;
 import com.samebits.beacon.locator.util.BeaconUtil;
 
+import java.util.HashMap;
 import java.util.LinkedHashMap;
-import java.util.List;
 import java.util.Map;
 
 /**
@@ -34,34 +36,34 @@ import java.util.Map;
 
 public abstract class BeaconAdapter<VH extends RecyclerView.ViewHolder> extends RecyclerView.Adapter<VH> {
 
-    protected Map<String, IManagedBeacon> mBeacons = new LinkedHashMap();
-    protected BeaconFragment mFragment;
-    protected OnBeaconLongClickListener onBeaconLongClickListener;
+    protected Map<String, IManagedBeacon> mBeacons = new LinkedHashMap<>();
+    protected final BeaconFragment mFragment;
+    private final OnBeaconMenuListener mMenuListener;
+    private final Map<String, Long> mItemIds = new HashMap<>();
 
-
-    public void insertBeacon(IManagedBeacon beacon) {
-        this.mBeacons.put(beacon.getId(), beacon);
-        notifyDataSetChanged();
+    /**
+     * Each beacon keeps its own item id and so its card view. Without that, every update would
+     * replace all cards and cancel the tap or long press that is going on.
+     */
+    protected BeaconAdapter(BeaconFragment fragment, OnBeaconMenuListener menuListener) {
+        mFragment = fragment;
+        mMenuListener = menuListener;
+        setHasStableIds(true);
     }
 
-    public void insertBeacons(List<? extends IManagedBeacon> beacons) {
-        for (IManagedBeacon beacon :
-                beacons) {
-            this.mBeacons.put(beacon.getId(), beacon);
+    @Override
+    public long getItemId(int position) {
+        String beaconId = getItem(position).getId();
+        Long itemId = mItemIds.get(beaconId);
+        if (itemId == null) {
+            itemId = (long) mItemIds.size();
+            mItemIds.put(beaconId, itemId);
         }
-        notifyDataSetChanged();
+        return itemId;
     }
 
     public void sort(final int sortMode) {
         this.mBeacons = BeaconUtil.sortBecons(mBeacons, sortMode);
-    }
-
-    public void removeBeacon(int position) {
-        IManagedBeacon beacon = (IManagedBeacon) getItem(position);
-        if (beacon != null) {
-            this.mBeacons.remove(beacon.getId());
-            notifyDataSetChanged();
-        }
     }
 
     @Override
@@ -69,11 +71,11 @@ public abstract class BeaconAdapter<VH extends RecyclerView.ViewHolder> extends 
         return mBeacons.size();
     }
 
-    public Object getItem(int idx) {
+    public IManagedBeacon getItem(int position) {
         int i = 0;
-        for (Map.Entry<String, IManagedBeacon> entry : this.mBeacons.entrySet()) {
-            if (i == idx) {
-                return entry.getValue();
+        for (IManagedBeacon beacon : mBeacons.values()) {
+            if (i == position) {
+                return beacon;
             }
             i += 1;
         }
@@ -85,20 +87,19 @@ public abstract class BeaconAdapter<VH extends RecyclerView.ViewHolder> extends 
         notifyDataSetChanged();
     }
 
-    public boolean isItemExists(String id) {
-        return this.mBeacons.containsKey(id);
+    /** Opens the beacon's menu on a long press, which must not count as a tap as well. */
+    protected void openMenuOnLongPress(View card, IManagedBeacon beacon, View anchor) {
+        card.setOnLongClickListener(v -> {
+            openMenu(beacon, anchor);
+            return true;
+        });
     }
 
-    public void removeBeaconById(String beaconId) {
-        this.mBeacons.remove(beaconId);
-        notifyDataSetChanged();
+    protected void openMenu(IManagedBeacon beacon, View anchor) {
+        mMenuListener.onBeaconMenu(beacon, anchor);
     }
 
-    public void setOnBeaconLongClickListener(OnBeaconLongClickListener onBeaconLongClickListener) {
-        this.onBeaconLongClickListener = onBeaconLongClickListener;
-    }
-
-    public interface OnBeaconLongClickListener {
-        void onBeaconLongClick(int position);
+    public interface OnBeaconMenuListener {
+        void onBeaconMenu(IManagedBeacon beacon, View anchor);
     }
 }

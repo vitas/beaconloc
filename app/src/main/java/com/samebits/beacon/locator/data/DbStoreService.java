@@ -41,6 +41,9 @@ public class DbStoreService extends SQLiteOpenHelper implements StoreService {
     public static final int DATABASE_VERSION = 1;
     public static final String DATABASE_NAME = "beaconloc.db";
 
+    /** SQLite's hidden row number. Lists are read in this order. */
+    private static final String ROW_ID = "rowid";
+
     private static final String SEPARATOR = ",";
     private static final String BEACON_SQL_CREATE_DATA = "CREATE TABLE IF NOT EXISTS "
             + ScanColumns.TABLE_NAME
@@ -149,8 +152,28 @@ public class DbStoreService extends SQLiteOpenHelper implements StoreService {
 
     @Override
     public boolean createBeacon(TrackedBeacon beacon) {
-        ContentValues values = new ContentValues();
+        return insertBeacon(beacon, new ContentValues());
+    }
 
+    @Override
+    public long getBeaconRowId(String id) {
+        SQLiteDatabase db = getReadableDatabase();
+        Cursor cursor = db.rawQuery("SELECT " + ROW_ID + " FROM " + ScanColumns.TABLE_NAME
+                + " WHERE " + ScanColumns.COLUMN_ID + "=?", new String[]{id});
+        long rowId = cursor.moveToFirst() ? cursor.getLong(0) : -1;
+        cursor.close();
+        db.close();
+        return rowId;
+    }
+
+    @Override
+    public boolean restoreBeacon(TrackedBeacon beacon, long rowId) {
+        ContentValues values = new ContentValues();
+        values.put(ROW_ID, rowId);
+        return insertBeacon(beacon, values);
+    }
+
+    private boolean insertBeacon(TrackedBeacon beacon, ContentValues values) {
         values.put(ScanColumns.COLUMN_ID, beacon.getId());
         values.put(ScanColumns.COLUMN_LAST_SEEN_TIME, beacon.getTimeLastSeen());
         values.put(ScanColumns.COLUMN_BLUETOOTH_NAME, beacon.getBluetoothName());
@@ -174,7 +197,6 @@ public class DbStoreService extends SQLiteOpenHelper implements StoreService {
         }
         return (res == -1) ? false : true;
     }
-
 
     @Override
     public boolean updateBeacon(TrackedBeacon beacon) {
@@ -323,6 +345,10 @@ public class DbStoreService extends SQLiteOpenHelper implements StoreService {
     public boolean createBeaconAction(ActionBeacon beacon) {
         ContentValues values = new ContentValues();
 
+        if (beacon.getId() != 0) {
+            // A deleted action that comes back. New ones get their id from the database.
+            values.put(ActionColumns.COLUMN_ID, beacon.getId());
+        }
         values.put(ActionColumns.COLUMN_BEACON_ID, beacon.getBeaconId());
         values.put(ActionColumns.COLUMN_NAME, beacon.getName());
         values.put(ActionColumns.COLUMN_EVENT_TYPE, beacon.getEventType().getValue());

@@ -21,35 +21,26 @@ package com.samebits.beacon.locator.ui.activity;
 
 import android.app.Dialog;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
+
 import androidx.activity.EdgeToEdge;
 import androidx.activity.OnBackPressedCallback;
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
-import androidx.annotation.NonNull;
-import androidx.coordinatorlayout.widget.CoordinatorLayout;
-import com.google.android.material.floatingactionbutton.FloatingActionButton;
-import com.google.android.material.navigation.NavigationView;
+import androidx.annotation.IdRes;
 import androidx.fragment.app.Fragment;
+import androidx.fragment.app.FragmentManager;
 import androidx.fragment.app.FragmentTransaction;
-import androidx.core.view.GravityCompat;
-import androidx.drawerlayout.widget.DrawerLayout;
-import androidx.appcompat.app.ActionBar;
-import androidx.appcompat.app.ActionBarDrawerToggle;
-import androidx.appcompat.widget.Toolbar;
-import android.util.Log;
-import android.view.MenuItem;
-import android.view.animation.AlphaAnimation;
-import android.view.animation.Animation;
-import android.view.animation.AnimationUtils;
-import android.view.animation.LinearInterpolator;
 
+import com.google.android.material.bottomnavigation.BottomNavigationView;
+import com.google.android.material.floatingactionbutton.ExtendedFloatingActionButton;
 import com.samebits.beacon.locator.BeaconLocatorApp;
 import com.samebits.beacon.locator.R;
+import com.samebits.beacon.locator.data.DataManager;
 import com.samebits.beacon.locator.model.TrackedBeacon;
 import com.samebits.beacon.locator.ui.fragment.BeaconFragment;
 import com.samebits.beacon.locator.ui.fragment.DetectedBeaconsFragment;
@@ -58,24 +49,28 @@ import com.samebits.beacon.locator.ui.fragment.ScanRadarFragment;
 import com.samebits.beacon.locator.ui.fragment.TrackedBeaconsFragment;
 import com.samebits.beacon.locator.util.Constants;
 import com.samebits.beacon.locator.util.DialogBuilder;
+import com.samebits.beacon.locator.util.EdgeToEdgeHelper;
 import com.samebits.beacon.locator.util.PermissionUtils;
 import com.samebits.beacon.locator.util.WhiteListUtils;
 
 import org.altbeacon.beacon.BeaconManager;
 
 public class MainNavigationActivity extends BaseActivity
-        implements NavigationView.OnNavigationItemSelectedListener, BeaconFragment.OnTrackedBeaconSelectedListener {
+        implements BeaconFragment.OnTrackedBeaconSelectedListener {
 
     public static final int PERMISSION_REQUEST_COARSE_LOCATION = 1;
 
-    FloatingActionButton fab;
-    DrawerLayout drawer;
-    Toolbar toolbar;
-    NavigationView navigationView;
+    private BottomNavigationView mTabs;
+    private ExtendedFloatingActionButton mScanButton;
 
     BeaconManager mBeaconManager;
 
-    TrackedBeacon mSelectedBeacon;
+    private final OnBackPressedCallback mBackToScan = new OnBackPressedCallback(false) {
+        @Override
+        public void handleOnBackPressed() {
+            openScan();
+        }
+    };
 
     private final ActivityResultLauncher<String[]> mPermissionsLauncher =
             registerForActivityResult(new ActivityResultContracts.RequestMultiplePermissions(), results -> {
@@ -98,36 +93,23 @@ public class MainNavigationActivity extends BaseActivity
         return new Intent(context, MainNavigationActivity.class);
     }
 
-    void navAction() {
-
-        Fragment currentFragment = getFragmentInstance(R.id.content_frame);
-        if (currentFragment != null) {
-            String tag = currentFragment.getTag();
-            switch (tag) {
-                case Constants.TAG_FRAGMENT_SCAN_LIST:
-                case Constants.TAG_FRAGMENT_SCAN_RADAR:
-                    ((ScanFragment) currentFragment).scanStartStopAction();
-                    break;
-                case Constants.TAG_FRAGMENT_TRACKED_BEACON_LIST:
-            }
-        }
-    }
-
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         EdgeToEdge.enable(this);
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_main_navigation);
-        fab = findViewById(R.id.fab);
-        drawer = findViewById(R.id.drawer_layout);
-        toolbar = findViewById(R.id.toolbar);
-        navigationView = findViewById(R.id.nav_view);
-        fab.setOnClickListener(v -> navAction());
+        EdgeToEdgeHelper.applyTopAndSideInsets(findViewById(R.id.main_root));
+        setSupportActionBar(findViewById(R.id.toolbar));
 
-        setupToolbar();
-        setupPredictiveBack();
+        mScanButton = findViewById(R.id.scan_button);
+        mScanButton.setOnClickListener(v -> startOrStopScan());
 
-        navigationView.setNavigationItemSelectedListener(this);
+        mTabs = findViewById(R.id.bottom_navigation);
+        mTabs.setOnItemSelectedListener(item -> {
+            showTab(item.getItemId());
+            return true;
+        });
+        getOnBackPressedDispatcher().addCallback(this, mBackToScan);
 
         mBeaconManager = BeaconLocatorApp.from(this).getComponent().beaconManager();
 
@@ -138,46 +120,16 @@ public class MainNavigationActivity extends BaseActivity
             WhiteListUtils.startAutoStartActivity(this);
         }
 
-        readExtras();
-
-        if (null == savedInstanceState) {
-            if (mSelectedBeacon != null) {
-                launchTrackedListView();
+        if (savedInstanceState != null) {
+            updateBars(tabOf(getFragmentInstance(R.id.content_frame)));
+        } else {
+            TrackedBeacon beacon = getIntent().getParcelableExtra(Constants.ARG_BEACON);
+            if (beacon != null) {
+                onBeaconSelected(beacon);
             } else {
-                launchScanBeaconView();
+                showTab(R.id.nav_scan_around);
             }
         }
-
-    }
-
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-    }
-
-    protected void readExtras() {
-        Intent intent = getIntent();
-        if (intent.getExtras() != null) {
-            mSelectedBeacon = intent.getExtras().getParcelable(Constants.ARG_BEACON);
-        }
-    }
-
-    private void setupToolbar() {
-
-        setSupportActionBar(toolbar);
-
-        final ActionBar ab = getSupportActionBar();
-        if (ab != null) {
-            ab.setDisplayHomeAsUpEnabled(true);
-        }
-
-        ActionBarDrawerToggle toggle = new ActionBarDrawerToggle(
-                this, drawer, toolbar,
-                R.string.nav_drawer_open,
-                R.string.nav_drawer_close);
-        drawer.addDrawerListener(toggle);
-        toggle.syncState();
-
     }
 
     private boolean checkPermissions() {
@@ -223,183 +175,96 @@ public class MainNavigationActivity extends BaseActivity
         }
     }
 
-    private void setupPredictiveBack() {
-        final OnBackPressedCallback drawerBackCallback = new OnBackPressedCallback(
-                drawer.isDrawerOpen(GravityCompat.START)
-        ) {
-            @Override
-            public void handleOnBackPressed() {
-                drawer.closeDrawer(GravityCompat.START);
+    /**
+     * Detaching keeps a screen's state, such as scan results, and still runs its onStop, which
+     * ends a running scan.
+     */
+    private void showTab(@IdRes int tabId) {
+        FragmentManager fragments = getSupportFragmentManager();
+        Fragment current = getFragmentInstance(R.id.content_frame);
+        Fragment next = fragments.findFragmentByTag(tagOf(tabId));
+
+        if (next == null || next != current) {
+            FragmentTransaction transaction = fragments.beginTransaction();
+            if (current != null) {
+                transaction.detach(current);
             }
-        };
-        getOnBackPressedDispatcher().addCallback(this, drawerBackCallback);
-        drawer.addDrawerListener(new DrawerLayout.SimpleDrawerListener() {
-            @Override
-            public void onDrawerOpened(@NonNull View drawerView) {
-                drawerBackCallback.setEnabled(true);
+            if (next == null) {
+                transaction.add(R.id.content_frame, createFragment(tabId), tagOf(tabId));
+            } else {
+                transaction.attach(next);
             }
-
-            @Override
-            public void onDrawerClosed(@NonNull View drawerView) {
-                drawerBackCallback.setEnabled(false);
-            }
-
-            @Override
-            public void onDrawerSlide(@NonNull View drawerView, float slideOffset) {
-                drawerBackCallback.setEnabled(slideOffset > 0f);
-            }
-        });
-        drawer.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) ->
-                drawerBackCallback.setEnabled(drawer.isDrawerOpen(GravityCompat.START))
-        );
-    }
-
-
-    @Override
-    public boolean onNavigationItemSelected(MenuItem item) {
-        // Handle navigation ui item clicks here.
-        int id = item.getItemId();
-
-        if (id == R.id.nav_scan_radar) {
-            launchRadarScanView();
-        } else if (id == R.id.nav_scan_around) {
-            launchScanBeaconView();
-        } else if (id == R.id.nav_settings) {
-            launchSettingsActivity();
-        } else if (id == R.id.nav_tracked_list) {
-            launchTrackedListView();
+            transaction.commitNow();
         }
-
-        drawer.closeDrawer(GravityCompat.START);
-        return true;
+        updateBars(tabId);
     }
 
-
-    private void createOrResumeFragment(String fragmentTag) {
-        androidx.fragment.app.FragmentManager fragmentManager = getSupportFragmentManager();
-        FragmentTransaction ft = fragmentManager.beginTransaction();
-        boolean fragmentPopped = false;
-
-        Fragment fragment = fragmentManager.findFragmentByTag(fragmentTag);
-
-        if (fragmentManager.getBackStackEntryCount() > 0){
-            fragmentPopped = fragmentManager.popBackStackImmediate(fragmentTag, 0);
+    private static Fragment createFragment(@IdRes int tabId) {
+        if (tabId == R.id.nav_scan_radar) {
+            return ScanRadarFragment.newInstance();
         }
-
-        if(!fragmentPopped && fragment == null){
-            //Create an new instance if it is null and add it to stack
-            switch(fragmentTag) {
-                case Constants.TAG_FRAGMENT_SCAN_LIST:
-                    fragment = DetectedBeaconsFragment.newInstance();
-                    break;
-                case Constants.TAG_FRAGMENT_SCAN_RADAR:
-                    fragment = ScanRadarFragment.newInstance();
-                    break;
-                case Constants.TAG_FRAGMENT_TRACKED_BEACON_LIST:
-                    fragment = TrackedBeaconsFragment.newInstance();
-                    if (mSelectedBeacon != null) {
-                        Bundle bundles = new Bundle();
-                        bundles.putParcelable(Constants.ARG_BEACON, mSelectedBeacon);
-                        fragment.setArguments(bundles);
-                    }
-                    break;
-            }
-            ft.addToBackStack(fragmentTag);
+        if (tabId == R.id.nav_tracked_list) {
+            return TrackedBeaconsFragment.newInstance();
         }
-        ft.replace(R.id.content_frame, fragment, fragmentTag);
-
-        ft.commit();
-
-        fragmentManager.executePendingTransactions();
-
+        return DetectedBeaconsFragment.newInstance();
     }
 
-    private void addScanBeaconFragment() {
-        createOrResumeFragment(Constants.TAG_FRAGMENT_SCAN_LIST);
-    }
-
-    private void addRadarScanFragment() {
-        createOrResumeFragment(Constants.TAG_FRAGMENT_SCAN_RADAR);
-    }
-
-    private void addTrackedListFragment() {
-        createOrResumeFragment(Constants.TAG_FRAGMENT_TRACKED_BEACON_LIST);
-    }
-
-    public void hideFab() {
-        fab.clearAnimation();
-        Animation animation = AnimationUtils.loadAnimation(this, R.anim.hide_fab);
-        fab.startAnimation(animation);
-
-        CoordinatorLayout.LayoutParams params =
-                (CoordinatorLayout.LayoutParams) fab.getLayoutParams();
-        FloatingActionButton.Behavior behavior =
-                (FloatingActionButton.Behavior) params.getBehavior();
-
-        if (behavior != null) {
-            behavior.setAutoHideEnabled(false);
+    private static String tagOf(@IdRes int tabId) {
+        if (tabId == R.id.nav_scan_radar) {
+            return Constants.TAG_FRAGMENT_SCAN_RADAR;
         }
-
-        fab.hide();
+        if (tabId == R.id.nav_tracked_list) {
+            return Constants.TAG_FRAGMENT_TRACKED_BEACON_LIST;
+        }
+        return Constants.TAG_FRAGMENT_SCAN_LIST;
     }
 
-    public void swappingFabUp() {
-        fab.clearAnimation();
-        Animation animation = AnimationUtils.loadAnimation(this, R.anim.pop_up);
-        fab.startAnimation(animation);
-        fab.show();
-        CoordinatorLayout.LayoutParams params =
-                (CoordinatorLayout.LayoutParams) fab.getLayoutParams();
-        FloatingActionButton.Behavior behavior =
-                (FloatingActionButton.Behavior) params.getBehavior();
+    @IdRes
+    private static int tabOf(Fragment fragment) {
+        if (fragment instanceof ScanRadarFragment) {
+            return R.id.nav_scan_radar;
+        }
+        if (fragment instanceof TrackedBeaconsFragment) {
+            return R.id.nav_tracked_list;
+        }
+        return R.id.nav_scan_around;
+    }
 
-        if (behavior != null) {
-            behavior.setAutoHideEnabled(true);
+    private void updateBars(@IdRes int tabId) {
+        setTitle(mTabs.getMenu().findItem(tabId).getTitle());
+        mScanButton.setVisibility(tabId == R.id.nav_tracked_list ? View.GONE : View.VISIBLE);
+        updateScanButton();
+        mBackToScan.setEnabled(tabId != R.id.nav_scan_around);
+    }
+
+    /** Called by the scan screens, so that the button always shows what the scan really does. */
+    public void updateScanButton() {
+        Fragment current = getFragmentInstance(R.id.content_frame);
+        boolean scanning = current instanceof ScanFragment && ((ScanFragment) current).isScanning();
+        mScanButton.setText(scanning ? R.string.action_stop_scan : R.string.action_scan_around);
+        mScanButton.setIconResource(scanning ? R.drawable.ic_stop : R.drawable.ic_scan);
+    }
+
+    private void startOrStopScan() {
+        Fragment current = getFragmentInstance(R.id.content_frame);
+        if (current instanceof ScanFragment) {
+            ((ScanFragment) current).scanStartStopAction();
         }
     }
 
-
-    public void swappingFloatingScanIcon(boolean isScanning) {
-        if (isScanning) {
-            Animation mAnimation = new AlphaAnimation(1, 0);
-            mAnimation.setDuration(200);
-            mAnimation.setInterpolator(new LinearInterpolator());
-            mAnimation.setRepeatCount(Animation.INFINITE);
-            mAnimation.setRepeatMode(Animation.REVERSE);
-            fab.startAnimation(mAnimation);
-        } else {
-            fab.clearAnimation();
-        }
-    }
-
-    public void swappingFloatingIcon() {
-        Fragment currentFragment = getFragmentInstance(R.id.content_frame);
-        String tag = currentFragment.getTag();
-        switch (tag) {
-            case Constants.TAG_FRAGMENT_SCAN_LIST:
-            case Constants.TAG_FRAGMENT_SCAN_RADAR:
-                swappingFabUp();
-                break;
-            default:
-                hideFab();
-        }
-    }
-
-    private void launchScanBeaconView() {
-        addScanBeaconFragment();
-    }
-
-    private void launchRadarScanView() {
-        addRadarScanFragment();
-    }
-
-    private void launchTrackedListView() {
-        addTrackedListFragment();
+    public void openScan() {
+        mTabs.setSelectedItemId(R.id.nav_scan_around);
     }
 
     @Override
     public void onBeaconSelected(TrackedBeacon beacon) {
-        mSelectedBeacon = beacon;
-        launchTrackedListView();
+        DataManager data = BeaconLocatorApp.from(this).getComponent().dataManager();
+        if (data.isBeaconExists(beacon.getId())) {
+            data.updateBeacon(beacon);
+        } else {
+            data.createBeacon(beacon);
+        }
+        mTabs.setSelectedItemId(R.id.nav_tracked_list);
+        ((TrackedBeaconsFragment) getFragmentInstance(R.id.content_frame)).scrollToBeacon(beacon.getId());
     }
 }

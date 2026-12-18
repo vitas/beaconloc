@@ -1,7 +1,5 @@
 <resources>
     <string name="app_name" translatable="false">Beacon Locator</string>
-    <string name="nav_drawer_open">open drawer</string>
-    <string name="nav_drawer_close">close drawer</string>
 
     <!-- Dialogs -->
     <string name="dialog_action_ok">OK</string>
@@ -13,7 +11,7 @@
 
 
     <string name="dialog_error_functionality_limited">Functionality limited</string>
-    <string name="error_message_location_access_not_granted">\"Since location access has not been
+    <string name="error_message_location_access_not_granted">Since location access has not been
         granted, this app will not be able to discover beacons when in the background.
     </string>
     <string name="dialog_error_need_location_access">This app needs location access</string>
@@ -33,9 +31,7 @@
 
     <!-- Scan settings -->
     <string name="pref_title_background_scan">Enable background scan</string>
-    <string name="pref_description_background_scan">Enables to run scanning in background and
-        trigger actions.
-    </string>
+    <string name="pref_description_background_scan">Looks for your beacons and runs their actions while the app is closed</string>
     <string name="pref_title_foreground_scan">Enable foreground scan (Android 8+)</string>
     <string name="pref_description_foreground_scan">Foreground service to be able run scan more often than every 15 min (only Android 8+).
     </string>
@@ -44,7 +40,7 @@
     <string name="pref_default_region_name">Default</string>
     <string name="pref_title_manual_scan_timeout">Manual scan interval</string>
     <string name="pref_title_scan_sorting">Sorting mode</string>
-    <string name="pref_title_scan_layout_category" translatable="false">Scan Layouts</string>
+    <string name="pref_title_scan_layout_category" translatable="false">Scan layouts</string>
     <string name="pref_scan_parser_layout_eddystone_uid">Eddystone UID</string>
     <string name="pref_scan_parser_layout_eddystone_url">Eddystone URL</string>
     <string name="pref_scan_parser_layout_eddystone_tlm">Eddystone TLM</string>
@@ -64,7 +60,7 @@
     <!-- titles activities-->
     <string name="title_activity_main_navigation">Beacon Locator</string>
     <string name="title_activity_settings">Settings</string>
-    <string name="title_activity_beacon">Beacon Action</string>
+    <string name="title_activity_beacon">Edit action</string>
 
     <!-- settings menu actions -->
     <string name="action_settings">Settings</string>
@@ -75,109 +71,93 @@
 
     <!-- Popup menu long click -->
     <string name="action_detected_beacon_add">Manage</string>
-    <string name="action_detected_beacon_add_filter">Add To Filter</string>
 
-    <string name="action_tracked_list_delete">Delete</string>
-    <string name="action_tracked_action_add">Add Event Action</string>
+    <string name="action_tracked_list_delete">Delete beacon</string>
 
-    <!-- left drawer menu actions -->
-    <string name="title_action_group_beacon_manage">Beacons</string>
+    <!-- bottom navigation -->
     <string name="action_scan_around">Scan</string>
     <string name="action_scan_managed">Radar</string>
     <string name="action_tracked_list">Manage</string>
 
     <!-- detected beacon properties -->
     <string name="mv_text_rssi" translatable="false">RSSI</string>
-    <string name="mv_text_rssi_unit">dBm</string>
+    <string name="mv_value_dbm">%1$d dBm</string>
     <string name="mv_text_txpower" translatable="false">TX</string>
-    <string name="mv_text_distance_unit">m</string>
+    <string name="mv_value_metres">%1$s m</string>
     <string name="mv_text_uuid" translatable="false">UUID</string>
     <string name="mv_text_major" translatable="false">Major</string>
     <string name="mv_text_minor" translatable="false">Minor</string>
-    <string name="mv_text_distance">Distance</string>
     <string name="mv_text_vendor">Vendor</string>
-    <string name="mv_text_name">Bluetooth Name</string>
     <string name="mv_text_url" translatable="false">URL</string>
     <string name="mv_text_instance" translatable="false">Instance</string>
     <string name="mv_text_namespace" translatable="false">Namespace</string>
 
-    <!-- Radar fragment -->
-    <string name="title_fragment_radar_beacons">Beacon Radar</string>
-    <string name="text_scanning">Scanning...</string>
-    <string name="text_scanner_found_beacons_size">%1$d found</string>
+    <!-- Scan and radar -->
+    <string name="text_scanning">Scanning…</string>
+    <string name="scan_hint">Tap a beacon to manage it</string>
+    <string name="empty_scan_idle_title">Find beacons nearby</string>
+    <string name="empty_scan_idle_text">Tap Scan to look for Bluetooth beacons around you.</string>
+    <string name="empty_scan_searching_title">Looking for beacons</string>
+    <string name="empty_scan_searching_text">Stay close to a beacon. This can take up to 40 seconds.</string>
+    <string name="empty_scan_nothing_title">No beacons found</string>
+    <string name="empty_scan_nothing_text">Move closer to a beacon and scan again.</string>
+    <string name="radar_idle">Tap Scan to see how far away beacons are</string>
+    <!-- The no-break space keeps "not direction" together where the hint wraps. -->
+    <string name="radar_hint">Shows distance, not\u00A0direction</string>
+    <!-- Read out for a beacon on the radar: "Front door, 0.40 m away" -->
+    <string name="radar_beacon">%1$s, %2$s away</string>
+    <!-- The same for a beacon that has gone quiet. -->
+    <string name="radar_beacon_quiet">%1$s, was %2$s away</string>
 
-    <!-- Scan fragment -->
-    <string name="title_fragment_detected_beacons">Beacon Scanner</string>
-    <string name="text_empty_list">No Data</string>
-    <string name="text_scan_not_found">No beacon found in your neighborhood</string>
-    <string name="text_please_start_scan">Press scan button for detecting beacons</string>
-
-    <!-- tracked list fragment -->
-    <string name="title_fragment_tracked_beacons">Beacon List</string>
-    <string name="text_empty_list_tracked_beacons">No tracked beacons. Go to scan</string>
-    <string name="tab_title_beacon_info">Info</string>
-    <string name="tab_title_beacon_event">Event</string>
-    <string name="tab_title_beacon_action">Action</string>
-    <string name="tab_title_beacon_notification">Notification</string>
+    <!-- Manage -->
+    <string name="empty_manage_title">No beacons yet</string>
+    <string name="empty_manage_text">Scan for beacons, then tap one to manage it here.</string>
+    <string name="action_go_to_scan">Go to Scan</string>
 
     <!-- Beacon details info dialog tab -->
 
-    <string name="pref_bd_name_category">Name and Enable watched beacon</string>
-    <string name="pref_bd_switch_active">Enable it</string>
-    <string name="pref_bd_summary_switch_active">Enables action for the beacon</string>
-    <string name="pref_bd_name">Region Name</string>
-    <string name="pref_bd_default_name">Default action name</string>
+    <string name="pref_bd_default_name">New action</string>
 
     <string name="pref_bd_uuid" translatable="false">UUID</string>
     <string name="pref_bd_type">Type</string>
     <string name="pref_bd_rssi" translatable="false">RSSI</string>
     <string name="pref_bd_txpower">Tx Power</string>
     <string name="pref_bd_bluetooth_name">Bluetooth Name</string>
-    <string name="pref_bd_bluetooth_address">Bluetooth Address</string>
     <string name="pref_bd_distance">Distance</string>
     <string name="pref_bd_major" translatable="false">Major</string>
     <string name="pref_bd_minor" translatable="false">Minor</string>
 
     <!-- Beacon events dialog tab -->
-    <string name="pref_be_event_category">Select type of event</string>
     <string name="pref_be_event_range">Event range</string>
     <string name="pref_be_summary_event_range">Defined event for triggering actions</string>
     <string name="pref_be_event_enter_region">Enter region (in range)</string>
-    <string name="pref_be_summary_event_enter_region">Occurs when beacon is entering region</string>
     <string name="pref_be_event_leave_region">Leave region (out of range)</string>
-    <string name="pref_be_summary_event_leave_region">Occurs when beacon is going out of range
-    </string>
     <string name="pref_be_event_near">Beacon near you</string>
-    <string name="pref_be_summary_event_near">Occurs when beacon is close to you</string>
 
-    <!-- Beacon actions dialog tab -->
-    <string name="pref_ba_action_category">Select action and set param</string>
-    <string name="pref_ba_action_param1">Action parameter</string>
-    <string name="pref_ba_action_selection">Action Type</string>
-    <string name="pref_ba_action_test_category">Test your action</string>
-    <string name="pref_ba_action_test_button">Execute</string>
-
-
-    <!-- Beacon notifications dialog tab -->
-    <string name="pref_bn_notification_category">Enable alarm notification</string>
-    <string name="pref_bn_notification_action">Notification</string>
-    <string name="pref_bn_notification_action_message">Message</string>
+    <!-- What earlier versions stored with an action, so do not change these two. -->
     <string name="pref_bn_default_notification_action_message">Default Message (Replace with
         yours)
     </string>
-    <string name="pref_bn_notification_action_ringtone">Ring tone</string>
     <string name="pref_bn_none_notification_action_ringtone">None (Silent)</string>
-    <string name="pref_bn_notification_action_vibrate">Vibrate</string>
 
     <!-- item action mvv -->
-    <string name="action_add_action">ACTION</string>
+    <string name="action_add_action">Add action</string>
+    <string name="action_more_for">More for %1$s</string>
+    <string name="action_delete_named">Delete %1$s</string>
+    <string name="message_deleted">%1$s deleted</string>
+    <string name="action_undo">Undo</string>
+    <!-- What triggers an action, then what it does: "Enters region: Open web page" -->
+    <string name="mv_action_summary">%1$s: %2$s</string>
+    <string name="mv_action_notification">Notification</string>
+    <!-- Beacon type, then how long ago: "iBeacon, last seen 3 hours ago" -->
+    <string name="mv_type_and_last_seen">%1$s, last seen %2$s</string>
+    <string name="mv_just_now">just now</string>
+    <!-- Name and value of a beacon identifier: "Major 1" -->
+    <string name="mv_identifier">%1$s %2$s</string>
     <string name="mv_action_text_name">Name</string>
-    <string name="mv_action_text_event">Event</string>
     <string name="mv_event_type_leaves_region">Leaves region</string>
     <string name="mv_event_type_enters_region">Enters region</string>
     <string name="mv_event_type_near_you">Near you</string>
-    <string name="mv_action_status_enable">Enabled</string>
-    <string name="mv_action_status_disabled">Disabled</string>
 
     <!-- action types  -->
     <string name="mv_action_type_none">None</string>
@@ -185,10 +165,35 @@
     <string name="mv_action_type_set_silent_on">Silent sound profile</string>
     <string name="mv_action_type_set_silent_off">Normal sound profile</string>
     <string name="mv_action_type_start_app">Start application</string>
-    <string name="mv_action_type_get_location">Get Location</string>
+    <string name="mv_action_type_get_location">Get location</string>
     <string name="mv_action_type_broadcast_intent">Broadcast intent</string>
-    <string name="mv_action_type_open_url">Open Url</string>
-    <string name="mv_action_type_open_web">Open WebUrl</string>
+    <string name="mv_action_type_open_url">Call URL in background</string>
+    <string name="mv_action_type_open_web">Open web page</string>
+
+    <!-- Edit action -->
+    <string name="action_back">Back</string>
+    <string name="editor_enabled">Enabled</string>
+    <string name="editor_name">Name</string>
+    <string name="editor_when">When</string>
+    <string name="editor_event_enters">The beacon comes into range</string>
+    <string name="editor_event_leaves">The beacon goes out of range</string>
+    <string name="editor_event_near">The beacon gets closer than 3 m</string>
+    <string name="editor_do">Do</string>
+    <string name="editor_action">Action</string>
+    <string name="editor_param_address">Address</string>
+    <string name="editor_param_intent">Intent action</string>
+    <string name="editor_param_package">Package name</string>
+    <string name="editor_param_task">Task name</string>
+    <string name="editor_param_missing">Enter this first</string>
+    <string name="editor_test">Try it now</string>
+    <string name="editor_test_started">Action started</string>
+    <string name="editor_notify">Notify</string>
+    <string name="editor_show_notification">Show notification</string>
+    <string name="editor_message">Message</string>
+    <string name="editor_message_help">Leave empty to show the name</string>
+    <string name="editor_sound">Sound</string>
+    <string name="editor_no_sound">No sound</string>
+    <string name="editor_vibrate">Vibrate</string>
 
     <!-- tasker -->
     <string name="action_tasker_default">Select task</string>
@@ -233,8 +238,8 @@
     <string name="sort_type_uuid_major_minor">UUID, Major and Minor</string>
     <string name="text_scan_foreground_service">Beacon Locator active scanning</string>
     <string name="action_stop_scan">Stop</string>
-    <string name="action_privacy_policy">Privacy Policy</string>
-    <string name="message_need_autostartt_settings">Please give a permission for unrestricted power management usage and enable autostart to be able scan in the background</string>
+    <string name="action_privacy_policy">Privacy policy</string>
+    <string name="message_need_autostartt_settings">To scan in the background, allow this app to start by itself and to use the battery without restrictions.</string>
     <string name="dialog_checkbox_do_not_ask_again">Do not ask again</string>
     <string name="message_need_autostartt_title">Need Permissions</string>
 

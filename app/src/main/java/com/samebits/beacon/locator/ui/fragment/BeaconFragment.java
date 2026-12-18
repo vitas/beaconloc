@@ -19,15 +19,17 @@
 package com.samebits.beacon.locator.ui.fragment;
 
 import android.content.Context;
-import android.os.Bundle;
+import androidx.annotation.MenuRes;
+import androidx.annotation.StringRes;
+import androidx.appcompat.widget.PopupMenu;
 import androidx.fragment.app.Fragment;
+import android.view.Gravity;
 import android.view.View;
 import android.widget.TextView;
 
 import com.samebits.beacon.locator.BuildConfig;
 import com.samebits.beacon.locator.R;
 import com.samebits.beacon.locator.model.TrackedBeacon;
-import com.samebits.beacon.locator.ui.activity.MainNavigationActivity;
 
 
 /**
@@ -45,14 +47,6 @@ public class BeaconFragment extends Fragment {
     }
 
     @Override
-    public void onActivityCreated(Bundle savedInstanceState) {
-        super.onActivityCreated(savedInstanceState);
-        if (getActivity() instanceof MainNavigationActivity) {
-            ((MainNavigationActivity) getActivity()).swappingFloatingIcon();
-        }
-    }
-
-    @Override
     public void onAttach(Context context) {
         super.onAttach(context);
 
@@ -65,13 +59,36 @@ public class BeaconFragment extends Fragment {
     }
 
 
-    public class EmptyView {
+    /** The message that fills the screen while its list is empty. */
+    protected static class EmptyView {
 
-        TextView text;
+        private final View view;
+        private final TextView title;
+        private final TextView text;
 
-        public EmptyView(View view) {
+        EmptyView(View view) {
+            this.view = view;
+            title = view.findViewById(R.id.empty_title);
             text = view.findViewById(R.id.empty_text);
         }
+
+        void show(@StringRes int titleId, @StringRes int textId) {
+            title.setText(titleId);
+            text.setText(textId);
+            view.setVisibility(View.VISIBLE);
+        }
+
+        void hide() {
+            view.setVisibility(View.GONE);
+        }
+    }
+
+    /** Opens a popup menu at the anchor. */
+    protected void showMenu(@MenuRes int menuId, View anchor, PopupMenu.OnMenuItemClickListener onItem) {
+        PopupMenu menu = new PopupMenu(requireContext(), anchor, Gravity.END);
+        menu.inflate(menuId);
+        menu.setOnMenuItemClickListener(onItem);
+        menu.show();
     }
 
     public void selectBeacon(TrackedBeacon trackedBeacon) {

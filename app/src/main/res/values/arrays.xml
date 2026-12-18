@@ -57,7 +57,8 @@
         <item>2</item>
     </string-array>
 
-    <string-array name="pref_ba_action_range_array">
+    <!-- In the order of the values of ActionBeacon.ActionType. -->
+    <string-array name="action_types">
         <item>@string/mv_action_type_none</item>
         <item>@string/mv_action_type_open_url</item>
         <item>@string/mv_action_type_broadcast_intent</item>
@@ -68,18 +69,6 @@
         <item>@string/mv_action_type_tasker</item>
         <item>@string/mv_action_type_open_web</item>
 
-    </string-array>
-
-    <string-array name="pref_ba_action_range_values">
-        <item>0</item>
-        <item>1</item>
-        <item>2</item>
-        <item>3</item>
-        <item>4</item>
-        <item>5</item>
-        <item>6</item>
-        <item>7</item>
-        <item>8</item>
     </string-array>
 
 </resources>

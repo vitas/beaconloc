@@ -34,6 +34,12 @@ public interface StoreService {
 
     boolean deleteBeacon(final String id, boolean cascade);
 
+    /** The beacon's place in the list, for {@link #restoreBeacon}; -1 if there is no such beacon. */
+    long getBeaconRowId(final String id);
+
+    /** Undoes {@link #deleteBeacon}: the beacon and its actions return to where they were. */
+    boolean restoreBeacon(final TrackedBeacon beacon, long rowId);
+
     TrackedBeacon getBeacon(final String id);
 
     List<TrackedBeacon> getBeacons();

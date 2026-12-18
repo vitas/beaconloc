@@ -45,7 +45,7 @@ public final class DialogBuilder {
         AlertDialog.Builder alertDialog = new AlertDialog.Builder(context)
                 .setTitle(title)
                 .setMessage(message)
-                .setNeutralButton(R.string.dialog_action_ok, null);
+                .setPositiveButton(R.string.dialog_action_ok, null);
         return alertDialog.create();
     }
 

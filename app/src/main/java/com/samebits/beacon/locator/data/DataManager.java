@@ -80,6 +80,14 @@ public class DataManager {
         return mStoreService.deleteBeacon(beaconId, cascade);
     }
 
+    public long getBeaconRowId(String beaconId) {
+        return mStoreService.getBeaconRowId(beaconId);
+    }
+
+    public boolean restoreBeacon(TrackedBeacon beacon, long rowId) {
+        return mStoreService.restoreBeacon(beacon, rowId);
+    }
+
     public List<ActionBeacon> getAllEnabledBeaconActions() {
         List<ActionBeacon> actions = mStoreService.getAllEnabledBeaconActions();
         mActionBeaconCache.clear();

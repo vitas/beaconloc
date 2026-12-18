@@ -1,0 +1,37 @@
+<!-- The same artwork as the PNG launcher icon, sized for the adaptive icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.1378"
+        android:scaleY="0.1378"
+        android:translateX="23"
+        android:translateY="23">
+        <path
+            android:pathData="M225,7a218,218 0 1 0 0,436a218,218 0 1 0 0,-436z"
+            android:strokeWidth="14"
+            android:strokeColor="@android:color/white" />
+        <path
+            android:pathData="M206.0,406.0A182,182 0 1 1 244.0,406.0"
+            android:strokeWidth="14"
+            android:strokeColor="@android:color/white" />
+        <path
+            android:pathData="M177.5,363.0A146,146 0 1 1 272.5,363.0"
+            android:strokeWidth="14"
+            android:strokeColor="@android:color/white" />
+        <group
+            android:scaleX="14.71"
+            android:scaleY="14.71"
+            android:translateX="48.4"
+            android:translateY="79.6">
+            <path
+                android:fillColor="@android:color/white"
+                android:pathData="M12,2C8.13,2 5,5.13 5,9c0,5.25 7,13 7,13s7,-7.75 7,-13c0,-3.87 -3.13,-7 -7,-7zM12,11.5c-1.38,0 -2.5,-1.12 -2.5,-2.5s1.12,-2.5 2.5,-2.5 2.5,1.12 2.5,2.5 -1.12,2.5 -2.5,2.5z" />
+            <path
+                android:fillColor="#D8D8D8"
+                android:pathData="M12,2c3.87,0 7,3.13 7,7c0,5.25 -7,13 -7,13v-10.5c1.38,0 2.5,-1.12 2.5,-2.5s-1.12,-2.5 -2.5,-2.5z" />
+        </group>
+    </group>
+</vector>

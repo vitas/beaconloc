@@ -80,6 +80,12 @@ public final class BeaconUtil {
         return new DecimalFormat("##0.00").format(getRoundedDistance(distance));
     }
 
+    /** Not every beacon has a name. Those without one go by their Bluetooth address. */
+    public static String getDisplayName(IManagedBeacon beacon) {
+        String name = beacon.getBluetoothName();
+        return name == null || name.isEmpty() ? beacon.getBluetoothAddress() : name;
+    }
+
 
     public static Map<String, IManagedBeacon> sortBecons(Map<String, IManagedBeacon> beacons, final int sortMode) {
         Object localObject = new ArrayList(beacons.entrySet());

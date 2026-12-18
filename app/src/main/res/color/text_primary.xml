@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Text in the platform's own views, such as settings rows. The library fixes it to its own greys. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha="0.38" android:color="@color/md_theme_on_surface" android:state_enabled="false" />
+    <item android:color="@color/md_theme_on_surface" />
+</selector>

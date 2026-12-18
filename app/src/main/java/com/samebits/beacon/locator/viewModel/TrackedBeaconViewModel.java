@@ -30,8 +30,11 @@ import com.samebits.beacon.locator.ui.fragment.TrackedBeaconsFragment;
  */
 public class TrackedBeaconViewModel extends BeaconViewModel {
 
+    private final BeaconFragment mFragment;
+
     public TrackedBeaconViewModel(@NonNull BeaconFragment fragment, @NonNull IManagedBeacon managedBeacon) {
-        super(fragment, managedBeacon);
+        super(fragment.requireContext(), managedBeacon);
+        this.mFragment = fragment;
     }
 
     public View.OnClickListener onClickBeaconDelete() {

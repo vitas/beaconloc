@@ -29,8 +29,11 @@ import com.samebits.beacon.locator.ui.fragment.BeaconFragment;
  */
 public class DetectedBeaconViewModel extends BeaconViewModel {
 
+    private final BeaconFragment mFragment;
+
     public DetectedBeaconViewModel(@NonNull BeaconFragment fragment, @NonNull IManagedBeacon managedBeacon) {
-        super(fragment, managedBeacon);
+        super(fragment.requireContext(), managedBeacon);
+        this.mFragment = fragment;
     }
 
     protected void clickBeacon() {

@@ -24,8 +24,6 @@ import android.app.NotificationManager;
 import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.Bitmap;
-import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
@@ -117,7 +115,7 @@ public class NotificationBuilder {
 
         mBuilder.setAutoCancel(true)
                 .setDefaults(vibrate?(Notification.DEFAULT_LIGHTS | Notification.DEFAULT_VIBRATE):Notification.DEFAULT_LIGHTS)
-                .setSmallIcon(getNotificationSmallIcon())
+                .setSmallIcon(R.drawable.ic_stat_beacon)
                 .setContentTitle(title)
                 .setColor(ContextCompat.getColor(mContext, R.color.hn_orange));
 
@@ -126,8 +124,6 @@ public class NotificationBuilder {
         if (notifyIntent != null) {
             mBuilder.setContentIntent(notifyIntent);
         }
-
-        setLargeIcon(getNotificationLargeIcon());
 
         return this;
 
@@ -160,7 +156,7 @@ public class NotificationBuilder {
         mBuilder.setAutoCancel(false)
                 .setOngoing(true)
                 .setDefaults(0)
-                .setSmallIcon(getNotificationSmallIcon())
+                .setSmallIcon(R.drawable.ic_stat_beacon)
                 .setContentTitle(title)
                 .setColor(ContextCompat.getColor(mContext, R.color.hn_orange));
 
@@ -172,8 +168,6 @@ public class NotificationBuilder {
             mBuilder.addAction(0, mContext.getString(R.string.action_stop_scan), stopIntent);
         }
 
-        setLargeIcon(getNotificationLargeIcon());
-
         return this;
 
     }
@@ -182,16 +176,6 @@ public class NotificationBuilder {
         return mBuilder;
     }
 
-
-    public NotificationBuilder setLargeIcon(Bitmap largeIconBitmap) {
-        mBuilder.setLargeIcon(largeIconBitmap);
-        return this;
-    }
-
-    public NotificationBuilder setLargeIcon(int largeIconResource) {
-        Bitmap largeIconBitmap = BitmapFactory.decodeResource(mContext.getResources(), largeIconResource);
-        return setLargeIcon(largeIconBitmap);
-    }
 
     public NotificationBuilder setRingtone(String ringtone) {
         // Ringtone options
@@ -296,19 +280,6 @@ public class NotificationBuilder {
             // Notification permission revoked concurrently.
         }
         return this;
-    }
-
-    public static int getNotificationSmallIcon() {
-        boolean useWhiteIcon = (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP);
-        return useWhiteIcon ? R.mipmap.ic_launcher : R.mipmap.ic_launcher;
-
-    }
-
-    public static int getNotificationLargeIcon() {
-        boolean useWhiteIcon = (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.LOLLIPOP);
-        //TODO
-        return useWhiteIcon ? R.mipmap.ic_launcher : R.mipmap.ic_launcher;
-
     }
 
 }

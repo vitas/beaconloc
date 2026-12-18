@@ -18,10 +18,11 @@
 
 package com.samebits.beacon.locator.ui.adapter;
 
-import androidx.databinding.DataBindingUtil;
-import androidx.recyclerview.widget.RecyclerView;
 import android.view.LayoutInflater;
 import android.view.ViewGroup;
+
+import androidx.databinding.DataBindingUtil;
+import androidx.recyclerview.widget.RecyclerView;
 
 import com.samebits.beacon.locator.R;
 import com.samebits.beacon.locator.databinding.ItemActionBeaconBinding;
@@ -29,19 +30,24 @@ import com.samebits.beacon.locator.model.ActionBeacon;
 import com.samebits.beacon.locator.ui.fragment.TrackedBeaconsFragment;
 import com.samebits.beacon.locator.viewModel.ActionBeaconViewModel;
 
-import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 /**
  * Created by vitas on 19/10/15.
  */
 public class ActionBeaconAdapter extends RecyclerView.Adapter<ActionBeaconAdapter.BindingHolder> {
-    private List<ActionBeacon> mItemsList;
-    private TrackedBeaconsFragment mFragment;
+    private List<ActionBeacon> mItemsList = Collections.emptyList();
+    private final TrackedBeaconsFragment mFragment;
 
     public ActionBeaconAdapter(TrackedBeaconsFragment fragment) {
         mFragment = fragment;
-        mItemsList = new ArrayList<>();
+        setHasStableIds(true);
+    }
+
+    @Override
+    public long getItemId(int position) {
+        return mItemsList.get(position).getId();
     }
 
     @Override
@@ -58,6 +64,7 @@ public class ActionBeaconAdapter extends RecyclerView.Adapter<ActionBeaconAdapte
     public void onBindViewHolder(BindingHolder holder, int position) {
         ItemActionBeaconBinding itemBinding = holder.binding;
         itemBinding.setViewModel(new ActionBeaconViewModel(mFragment, mItemsList.get(position)));
+        itemBinding.executePendingBindings();
     }
 
     @Override
@@ -70,37 +77,8 @@ public class ActionBeaconAdapter extends RecyclerView.Adapter<ActionBeaconAdapte
         notifyDataSetChanged();
     }
 
-    public void addItem(ActionBeacon itemsList) {
-        if (!this.mItemsList.contains(itemsList)) {
-            this.mItemsList.add(itemsList);
-            notifyItemInserted(this.mItemsList.size() - 1);
-        } else {
-            this.mItemsList.set(mItemsList.indexOf(itemsList), itemsList);
-            notifyItemChanged(this.mItemsList.indexOf(itemsList));
-        }
-    }
-
-    public void removeItemById(int id) {
-        for (ActionBeacon action : mItemsList) {
-            if (action.getId() == id) {
-                mItemsList.remove(action);
-                notifyDataSetChanged();
-                break;
-            }
-        }
-    }
-
-    public ActionBeacon getItemById(int id) {
-        for (ActionBeacon action : mItemsList) {
-            if (action.getId() == id) {
-                return action;
-            }
-        }
-        return null;
-    }
-
     public static class BindingHolder extends RecyclerView.ViewHolder {
-        private ItemActionBeaconBinding binding;
+        private final ItemActionBeaconBinding binding;
 
         public BindingHolder(ItemActionBeaconBinding binding) {
             super(binding.contentView);

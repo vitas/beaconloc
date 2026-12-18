@@ -1,21 +1,16 @@
 <resources>
     <!-- Default screen margins, per the Android Design guidelines. -->
-    <dimen name="activity_horizontal_margin">6dp</dimen>
-    <dimen name="activity_vertical_margin">6dp</dimen>
-    <dimen name="fab_margin">8dp</dimen>
+    <dimen name="activity_horizontal_margin">16dp</dimen>
+    <dimen name="scan_button_margin">16dp</dimen>
+    <!-- Room for the scan button, so that it never covers the end of a list. -->
+    <dimen name="scan_button_space">88dp</dimen>
+    <dimen name="empty_mark_size">64dp</dimen>
+    <dimen name="readout_column_width">88dp</dimen>
+    <!-- On a low screen the radar is between its hint and the scan button, see RadarPage. -->
+    <dimen name="radar_hint_width">144dp</dimen>
+    <dimen name="radar_bottom_space">8dp</dimen>
 
-    <dimen name="text_headline_large">30.0sp</dimen>
     <dimen name="text_headline">24sp</dimen>
     <dimen name="text_large_title">22sp</dimen>
     <dimen name="text_title">20sp</dimen>
-    <dimen name="text_large_body">18sp</dimen>
-    <dimen name="text_body">16sp</dimen>
-    <dimen name="text_small_body">14sp</dimen>
-    <dimen name="text_extra_small_body">12.0sp</dimen>
-
-    <!-- Default screen margins, per the Android Design guidelines. -->
-    <dimen name="nav_header_vertical_spacing">4dp</dimen>
-    <dimen name="nav_header_height">100dp</dimen>
-
-
 </resources>

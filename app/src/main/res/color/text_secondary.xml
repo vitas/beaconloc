@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Also tints the icons in the title bars, through colorControlNormal. -->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:alpha="0.38" android:color="@color/md_theme_on_surface" android:state_enabled="false" />
+    <item android:color="@color/md_theme_on_surface_variant" />
+</selector>

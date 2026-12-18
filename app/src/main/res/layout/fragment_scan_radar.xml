@@ -1,38 +1,29 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.coordinatorlayout.widget.CoordinatorLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    style="@style/AppTheme"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools"
+    style="@style/RadarPage"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@color/bg_light_grey">
+    android:layout_height="match_parent">
 
-    <include android:id="@+id/appbar" layout="@layout/app_bar"/>
+    <TextView
+        android:id="@+id/radar_hint"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="@dimen/activity_horizontal_margin"
+        android:layout_marginEnd="16dp"
+        android:maxWidth="@dimen/radar_hint_width"
+        android:paddingTop="12dp"
+        android:textAppearance="?attr/textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnSurfaceVariant"
+        tools:text="@string/radar_hint" />
 
-    <RelativeLayout
+    <com.samebits.beacon.locator.ui.view.RadarScanView
+        android:id="@+id/radar"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        app:layout_behavior="@string/appbar_scrolling_view_behavior">
+        android:paddingStart="16dp"
+        android:paddingEnd="16dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="@dimen/radar_bottom_space" />
 
-        <com.samebits.beacon.locator.ui.view.RadarScanView
-            android:id="@+id/radar"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_centerInParent="true"
-            android:padding="6dp"
-            android:layout_marginTop="6dip" />
-
-        <TextView
-            android:id="@+id/distance"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:layout_marginTop="6dip"
-            android:textSize="@dimen/text_body"
-            android:padding="16dp"
-            android:gravity="center|bottom"
-            android:textAlignment="center"
-            />
-
-    </RelativeLayout>
-
-
-</androidx.coordinatorlayout.widget.CoordinatorLayout>
+</LinearLayout>

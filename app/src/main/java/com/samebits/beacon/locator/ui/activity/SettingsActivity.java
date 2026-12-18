@@ -79,6 +79,8 @@ public class SettingsActivity extends AppCompatActivity {
         if (actionBar != null) {
             actionBar.setDisplayHomeAsUpEnabled(true);
             actionBar.setTitle(R.string.title_activity_settings);
+            // Flat, like the title bars of the other screens.
+            actionBar.setElevation(0);
         }
     }
 

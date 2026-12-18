@@ -20,27 +20,17 @@ package com.samebits.beacon.locator.ui.fragment;
 
 import android.os.Bundle;
 import android.os.CountDownTimer;
-import androidx.appcompat.app.ActionBar;
-import androidx.appcompat.app.AppCompatActivity;
 import androidx.recyclerview.widget.LinearLayoutManager;
-import androidx.appcompat.widget.Toolbar;
+import androidx.recyclerview.widget.RecyclerView;
 import android.util.Log;
-import android.view.ContextMenu;
 import android.view.LayoutInflater;
-import android.view.MenuInflater;
-import android.view.MenuItem;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.ViewStub;
-import android.widget.ProgressBar;
 
 import com.samebits.beacon.locator.R;
 import com.samebits.beacon.locator.model.IManagedBeacon;
 import com.samebits.beacon.locator.model.TrackedBeacon;
-import com.samebits.beacon.locator.ui.adapter.BeaconAdapter;
 import com.samebits.beacon.locator.ui.adapter.DetectedBeaconAdapter;
-import com.samebits.beacon.locator.ui.view.ContextMenuRecyclerView;
-import com.samebits.beacon.locator.ui.view.DividerItemDecoration;
 import com.samebits.beacon.locator.util.Constants;
 import com.samebits.beacon.locator.util.PreferencesUtil;
 
@@ -52,17 +42,17 @@ import java.util.Collection;
 /**
  * Created by vitas on 9/11/15.
  */
-public class DetectedBeaconsFragment extends ScanFragment implements BeaconAdapter.OnBeaconLongClickListener {
+public class DetectedBeaconsFragment extends ScanFragment {
 
     //40 sec timeout for scanning
     static final int SCAN_TIMEOUT = 40000;
     protected CountDownTimer mTimer;
-    ContextMenuRecyclerView mListBeacons;
-    ProgressBar mProgressBar;
-    ViewStub mEmpty;
+    RecyclerView mListBeacons;
+    View mProgressBar;
+    View mHint;
     EmptyView mEmptyView;
-    Toolbar mToolbar;
     private DetectedBeaconAdapter mBeaconsAdapter;
+    private boolean mNothingFound;
 
     public static DetectedBeaconsFragment newInstance() {
         DetectedBeaconsFragment beaconsFragment = new DetectedBeaconsFragment();
@@ -72,8 +62,7 @@ public class DetectedBeaconsFragment extends ScanFragment implements BeaconAdapt
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        mBeaconsAdapter = new DetectedBeaconAdapter(this);
-        mBeaconsAdapter.setOnBeaconLongClickListener(this);
+        mBeaconsAdapter = new DetectedBeaconAdapter(this, this::openMenu);
         setRetainInstance(true);
     }
 
@@ -82,53 +71,29 @@ public class DetectedBeaconsFragment extends ScanFragment implements BeaconAdapt
         View fragmentView = inflater.inflate(R.layout.fragment_scan_beacons, container, false);
         mListBeacons = fragmentView.findViewById(R.id.recycler_detected_beacons);
         mProgressBar = fragmentView.findViewById(R.id.progress_indicator);
-        mEmpty = fragmentView.findViewById(R.id.empty_scan_view);
-        mToolbar = fragmentView.findViewById(R.id.toolbar);
+        mHint = fragmentView.findViewById(R.id.scan_hint);
+        mEmptyView = new EmptyView(fragmentView.findViewById(R.id.empty_view));
 
-        setupToolbar();
-        setupRecyclerView();
+        mListBeacons.setLayoutManager(new LinearLayoutManager(getActivity()));
+        mListBeacons.setAdapter(mBeaconsAdapter);
+
         setupTimer();
+        updateViews();
 
         return fragmentView;
     }
 
     @Override
     public void onDestroyView() {
-        if (mTimer != null) {
-            mTimer.cancel();
-        }
+        mTimer.cancel();
         super.onDestroyView();
-    }
-
-    private void setupToolbar() {
-        ((AppCompatActivity) getActivity()).setSupportActionBar(mToolbar);
-        ActionBar actionBar = ((AppCompatActivity) getActivity()).getSupportActionBar();
-        if (actionBar != null) {
-            actionBar.setDisplayShowTitleEnabled(true);
-            actionBar.setTitle(R.string.title_fragment_detected_beacons);
-        }
-    }
-
-    private void setupRecyclerView() {
-        View viewFromEmpty = mEmpty.inflate();
-        mEmptyView = new EmptyView(viewFromEmpty);
-        mEmptyView.text.setText(getString(R.string.text_please_start_scan));
-
-        mListBeacons.setLayoutManager(new LinearLayoutManager(getActivity()));
-        mListBeacons.setHasFixedSize(true);
-        mListBeacons.addItemDecoration(new DividerItemDecoration(getActivity()));
-        mListBeacons.setAdapter(mBeaconsAdapter);
-
-        registerForContextMenu(mListBeacons);
-
-        mProgressBar.setVisibility(View.GONE);
-
     }
 
     private void setupTimer() {
         mTimer = new CountDownTimer(SCAN_TIMEOUT, PreferencesUtil.getManualScanTimeout(getApplicationContext())) {
             public void onFinish() {
-                stopScanTimeout();
+                mNothingFound = true;
+                stopScan();
             }
 
             public void onTick(long tick) {
@@ -136,42 +101,37 @@ public class DetectedBeaconsFragment extends ScanFragment implements BeaconAdapt
         };
     }
 
-    private void stopScanTimeout() {
-        stopScan();
-        mEmptyView.text.setText(getString(R.string.text_scan_not_found));
-    }
-
-    private void emptyListSetup() {
-        if (mEmpty != null) {
-            if (mBeaconsAdapter != null && mBeaconsAdapter.getItemCount() == 0) {
-                mEmpty.setVisibility(View.VISIBLE);
-                mEmptyView.text.setText(getString(R.string.text_please_start_scan));
-            } else {
-                mEmpty.setVisibility(View.GONE);
-            }
-        }
-    }
-
-
     @Override
-    public void startScan() {
-        mProgressBar.setVisibility(View.VISIBLE);
-        mEmpty.setVisibility(View.GONE);
+    protected void clearResults() {
+        mNothingFound = false;
         mBeaconsAdapter.removeAll();
-        mTimer.start();
-        super.startScan();
     }
 
     @Override
-    public void stopScan() {
-        mProgressBar.setVisibility(View.GONE);
-        super.stopScan();
-        emptyListSetup();
+    protected void onScanStateChanged() {
+        super.onScanStateChanged();
+        if (isScanning && mBeaconsAdapter.getItemCount() == 0) {
+            mTimer.start();
+        } else {
+            mTimer.cancel();
+        }
+        updateViews();
     }
 
-    @Override
-    public void onCanScan() {
-        emptyListSetup();
+    private void updateViews() {
+        boolean hasResults = mBeaconsAdapter.getItemCount() > 0;
+        mProgressBar.setVisibility(isScanning ? View.VISIBLE : View.GONE);
+        mHint.setVisibility(hasResults ? View.VISIBLE : View.GONE);
+
+        if (hasResults) {
+            mEmptyView.hide();
+        } else if (isScanning) {
+            mEmptyView.show(R.string.empty_scan_searching_title, R.string.empty_scan_searching_text);
+        } else if (mNothingFound) {
+            mEmptyView.show(R.string.empty_scan_nothing_title, R.string.empty_scan_nothing_text);
+        } else {
+            mEmptyView.show(R.string.empty_scan_idle_title, R.string.empty_scan_idle_text);
+        }
     }
 
     @Override
@@ -201,45 +161,20 @@ public class DetectedBeaconsFragment extends ScanFragment implements BeaconAdapt
                     mBeaconsAdapter.insertBeacons(beacons);
                     mBeaconsAdapter.sort(PreferencesUtil.getScanBeaconSort(getApplicationContext()));
                     mTimer.cancel();
+                    updateViews();
                 }
             });
         }
     }
 
-
-    @Override
-    public void onBeaconLongClick(int position) {
-        mListBeacons.openContextMenu(position);
+    private void openMenu(IManagedBeacon beacon, View anchor) {
+        showMenu(R.menu.menu_detected_list, anchor, item -> {
+            if (item.getItemId() == R.id.action_manage_add) {
+                selectBeacon(new TrackedBeacon(beacon));
+                return true;
+            }
+            return false;
+        });
     }
-
-    @Override
-    public void onCreateContextMenu(ContextMenu menu, View view, ContextMenu.ContextMenuInfo
-            menuInfo) {
-
-        super.onCreateContextMenu(menu, view, menuInfo);
-
-        MenuInflater inflater = getActivity().getMenuInflater();
-        inflater.inflate(R.menu.menu_detected_list, menu);
-    }
-
-    @Override
-    public boolean onContextItemSelected(MenuItem item) {
-        ContextMenuRecyclerView.RecyclerContextMenuInfo info = (ContextMenuRecyclerView
-                .RecyclerContextMenuInfo) item
-                .getMenuInfo();
-
-        int itemId = item.getItemId();
-        if (itemId == R.id.action_manage_add) {
-            selectBeacon(new TrackedBeacon((IManagedBeacon) mBeaconsAdapter.getItem(info.position)));
-            return true;
-        } else if (itemId == R.id.action_filter_add) {
-            //TODO
-            return true;
-        } else {
-            return super.onOptionsItemSelected(item);
-        }
-
-    }
-
 
 }

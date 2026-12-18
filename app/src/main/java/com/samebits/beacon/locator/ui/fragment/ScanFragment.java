@@ -50,6 +50,7 @@ public abstract class ScanFragment extends BeaconFragment implements BeaconConsu
     protected boolean isReadyForScan;
     protected boolean isScanning;
     protected BeaconManager mBeaconManager;
+    /** A scan was asked for, or cut short, while the beacon service was not connected. */
     protected boolean needContinueScan;
 
     @Override
@@ -66,79 +67,75 @@ public abstract class ScanFragment extends BeaconFragment implements BeaconConsu
     }
 
     @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-    }
-
-
-    @Override
-    public void onActivityCreated(Bundle savedInstanceState) {
-        super.onActivityCreated(savedInstanceState);
-        if (getActivity() instanceof MainNavigationActivity) {
-            ((MainNavigationActivity) getActivity()).swappingFloatingScanIcon(isScanning);
-        }
-    }
-
-    @Override
     public void onStart() {
         super.onStart();
         if (getActivity() != null) {
             BeaconLocatorApp.from(getActivity()).registerUiConsumer(this);
             mBeaconManager.addRangeNotifier(this);
         }
-        if (getActivity() instanceof MainNavigationActivity) {
-            ((MainNavigationActivity) getActivity()).swappingFabUp();
-        }
     }
 
     @Override
     public void onStop() {
         super.onStop();
+        boolean rotatedWhileScanning = isScanning && requireActivity().isChangingConfigurations();
         stopScan();
+        needContinueScan = rotatedWhileScanning;
         mBeaconManager.removeRangeNotifier(this);
         if (getActivity() != null) {
             BeaconLocatorApp.from(getActivity()).unregisterUiConsumer(this);
         }
     }
 
+    public boolean isScanning() {
+        return isScanning;
+    }
 
+    /** The scan button was pressed. */
     public void scanStartStopAction() {
         if (isScanning) {
             stopScan();
         } else {
+            clearResults();
             startScan();
         }
     }
 
     public void startScan() {
+        if (!isCanScan() || !mBeaconManager.isBound(this)) {
+            needContinueScan = true;
+            return;
+        }
         try {
-            if (isCanScan() & mBeaconManager.isBound(this)) {
-                mBeaconManager.startRangingBeaconsInRegion(mRegion);
-                isScanning = true;
-                if (getActivity() instanceof MainNavigationActivity) {
-                    ((MainNavigationActivity) getActivity()).swappingFloatingScanIcon(isScanning);
-                }
-            }
+            mBeaconManager.startRangingBeaconsInRegion(mRegion);
+            isScanning = true;
         } catch (RemoteException e) {
             Log.d(Constants.TAG, "Start scan beacon problem", e);
         }
+        onScanStateChanged();
     }
 
     public void stopScan() {
+        needContinueScan = false;
         try {
             if (mBeaconManager.isBound(this)) {
                 mBeaconManager.stopRangingBeaconsInRegion(mRegion);
             }
             isScanning = false;
-            if (getActivity() instanceof MainNavigationActivity) {
-                ((MainNavigationActivity) getActivity()).swappingFloatingScanIcon(isScanning);
-            }
         } catch (RemoteException e) {
             Log.d(Constants.TAG, "Stop scan beacon problem", e);
         }
+        onScanStateChanged();
     }
 
-    public abstract void onCanScan();
+    /** Called whenever scanning has started or stopped, whatever the reason. */
+    protected void onScanStateChanged() {
+        if (getActivity() instanceof MainNavigationActivity) {
+            ((MainNavigationActivity) getActivity()).updateScanButton();
+        }
+    }
+
+    protected abstract void clearResults();
 
     public abstract void updateBeaconList(final Collection<Beacon> beacons);
 
@@ -150,12 +147,15 @@ public abstract class ScanFragment extends BeaconFragment implements BeaconConsu
 
     @Override
     public void onBeaconServiceConnect() {
+        boolean resume = needContinueScan || isScanning;
         isReadyForScan = true;
         isScanning = false;
-        onCanScan();
+        needContinueScan = false;
 
-        if (needContinueScan) {
-            scanStartStopAction();
+        if (resume) {
+            startScan();
+        } else {
+            onScanStateChanged();
         }
     }
 
@@ -182,7 +182,12 @@ public abstract class ScanFragment extends BeaconFragment implements BeaconConsu
             getActivity().unbindService(serviceConnection);
         }
         isReadyForScan = false;
-        isScanning = false;
+        if (isScanning) {
+            // The app reconnects the service when its background scanning changes.
+            isScanning = false;
+            needContinueScan = true;
+            onScanStateChanged();
+        }
     }
 
     @Override
@@ -194,6 +199,6 @@ public abstract class ScanFragment extends BeaconFragment implements BeaconConsu
     @Override
     public void onSaveInstanceState(Bundle outState) {
         super.onSaveInstanceState(outState);
-        outState.putBoolean(STATE_SCANNING, isScanning);
+        outState.putBoolean(STATE_SCANNING, isScanning || needContinueScan);
     }
 }

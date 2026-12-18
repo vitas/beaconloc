@@ -1,0 +1,268 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/editor_root"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    tools:context=".ui.activity.BeaconActionActivity">
+
+    <com.google.android.material.appbar.MaterialToolbar
+        android:id="@+id/toolbar"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        app:navigationContentDescription="@string/action_back"
+        app:navigationIcon="?attr/homeAsUpIndicator"
+        app:title="@string/title_activity_beacon" />
+
+    <!-- Takes the focus that Android 8 and older give to the first field, see BeaconActionActivity. -->
+    <View
+        android:id="@+id/editor_focus_catcher"
+        android:layout_width="0dp"
+        android:layout_height="0dp" />
+
+    <!-- Messages attach here, so they stay above the keyboard. -->
+    <androidx.coordinatorlayout.widget.CoordinatorLayout
+        android:layout_width="match_parent"
+        android:layout_height="match_parent">
+
+        <androidx.core.widget.NestedScrollView
+            android:id="@+id/editor_page"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:clipToPadding="false"
+            android:paddingStart="@dimen/activity_horizontal_margin"
+            android:paddingEnd="@dimen/activity_horizontal_margin"
+            android:paddingTop="8dp"
+            android:paddingBottom="24dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical">
+
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/BeaconCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content">
+
+                    <LinearLayout
+                        style="@style/EditorSection"
+                        android:paddingTop="4dp">
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/editor_enabled"
+                            style="@style/EditorSwitch"
+                            android:text="@string/editor_enabled" />
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/editor_name_layout"
+                            style="?attr/textInputOutlinedStyle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp"
+                            android:hint="@string/editor_name">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/editor_name"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:imeOptions="actionDone"
+                                android:inputType="textCapSentences" />
+                        </com.google.android.material.textfield.TextInputLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/BeaconCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp">
+
+                    <LinearLayout
+                        style="@style/EditorSection"
+                        android:paddingBottom="8dp">
+
+                        <TextView
+                            style="@style/EditorTitle"
+                            android:text="@string/editor_when" />
+
+                        <RadioGroup
+                            android:id="@+id/editor_event"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="4dp">
+
+                            <RadioButton
+                                android:id="@+id/editor_event_enters"
+                                style="@style/EditorChoice"
+                                tools:text="@string/mv_event_type_enters_region" />
+
+                            <RadioButton
+                                android:id="@+id/editor_event_leaves"
+                                style="@style/EditorChoice"
+                                tools:text="@string/mv_event_type_leaves_region" />
+
+                            <RadioButton
+                                android:id="@+id/editor_event_near"
+                                style="@style/EditorChoice"
+                                tools:text="@string/mv_event_type_near_you" />
+                        </RadioGroup>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/BeaconCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp">
+
+                    <LinearLayout style="@style/EditorSection">
+
+                        <TextView
+                            style="@style/EditorTitle"
+                            android:text="@string/editor_do" />
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            style="?attr/textInputOutlinedExposedDropdownMenuStyle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:hint="@string/editor_action">
+
+                            <!-- The activity restores the choice: a restored text would filter the list. -->
+                            <com.google.android.material.textfield.MaterialAutoCompleteTextView
+                                android:id="@+id/editor_type"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:inputType="none"
+                                android:saveEnabled="false"
+                                app:simpleItems="@array/action_types" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <com.google.android.material.textfield.TextInputLayout
+                            android:id="@+id/editor_param_layout"
+                            style="?attr/textInputOutlinedStyle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            tools:hint="@string/editor_param_address">
+
+                            <com.google.android.material.textfield.TextInputEditText
+                                android:id="@+id/editor_param"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:imeOptions="actionDone"
+                                android:inputType="textUri" />
+                        </com.google.android.material.textfield.TextInputLayout>
+
+                        <Button
+                            android:id="@+id/editor_test"
+                            style="@style/Widget.Material3.Button.TonalButton"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginTop="8dp"
+                            android:text="@string/editor_test" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <com.google.android.material.card.MaterialCardView
+                    style="@style/BeaconCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="8dp">
+
+                    <LinearLayout
+                        style="@style/EditorSection"
+                        android:paddingBottom="4dp">
+
+                        <TextView
+                            style="@style/EditorTitle"
+                            android:text="@string/editor_notify" />
+
+                        <com.google.android.material.materialswitch.MaterialSwitch
+                            android:id="@+id/editor_notify"
+                            style="@style/EditorSwitch"
+                            android:layout_marginTop="4dp"
+                            android:text="@string/editor_show_notification" />
+
+                        <LinearLayout
+                            android:id="@+id/editor_notify_options"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+
+                            <com.google.android.material.textfield.TextInputLayout
+                                style="?attr/textInputOutlinedStyle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="4dp"
+                                android:hint="@string/editor_message"
+                                app:helperText="@string/editor_message_help">
+
+                                <com.google.android.material.textfield.TextInputEditText
+                                    android:id="@+id/editor_message"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:inputType="textCapSentences|textMultiLine" />
+                            </com.google.android.material.textfield.TextInputLayout>
+
+                            <LinearLayout
+                                android:id="@+id/editor_sound"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="8dp"
+                                android:background="?attr/selectableItemBackground"
+                                android:gravity="center_vertical"
+                                android:minHeight="56dp"
+                                android:orientation="vertical">
+
+                                <TextView
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:text="@string/editor_sound"
+                                    android:textAppearance="?attr/textAppearanceBodyLarge" />
+
+                                <TextView
+                                    android:id="@+id/editor_sound_name"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                                    android:textColor="?attr/colorOnSurfaceVariant"
+                                    tools:text="@string/editor_no_sound" />
+                            </LinearLayout>
+
+                            <com.google.android.material.materialswitch.MaterialSwitch
+                                android:id="@+id/editor_vibrate"
+                                style="@style/EditorSwitch"
+                                android:text="@string/editor_vibrate" />
+                        </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <TextView
+                    android:id="@+id/editor_beacon_name"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="16dp"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    tools:text="Front door" />
+
+                <TextView
+                    android:id="@+id/editor_beacon_identifiers"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:paddingStart="16dp"
+                    android:paddingEnd="16dp"
+                    android:textAppearance="?attr/textAppearanceBodySmall"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    tools:text="UUID e2c56db5-dffb-48d2-b060-d0f5a71096e0\nMajor 1, Minor 101" />
+
+            </LinearLayout>
+        </androidx.core.widget.NestedScrollView>
+    </androidx.coordinatorlayout.widget.CoordinatorLayout>
+
+</LinearLayout>

@@ -20,15 +20,16 @@ package com.samebits.beacon.locator.viewModel;
 
 import androidx.databinding.BaseObservable;
 import androidx.annotation.NonNull;
-import androidx.core.content.ContextCompat;
+import android.content.Context;
 import android.text.format.DateUtils;
 import android.view.View;
 
+import com.google.android.material.color.MaterialColors;
 import com.samebits.beacon.locator.R;
-import com.samebits.beacon.locator.model.DetectedBeacon;
 import com.samebits.beacon.locator.model.IManagedBeacon;
-import com.samebits.beacon.locator.ui.fragment.BeaconFragment;
 import com.samebits.beacon.locator.util.BeaconUtil;
+
+import java.util.Locale;
 
 /**
  * Created by vitas on 19/10/15.
@@ -36,19 +37,19 @@ import com.samebits.beacon.locator.util.BeaconUtil;
 public class BeaconViewModel extends BaseObservable {
 
     protected IManagedBeacon mManagedBeacon;
-    protected BeaconFragment mFragment;
+    private final Context mContext;
 
-    public BeaconViewModel(@NonNull BeaconFragment fragment, @NonNull IManagedBeacon managedBeacon) {
+    public BeaconViewModel(@NonNull Context context, @NonNull IManagedBeacon managedBeacon) {
         this.mManagedBeacon = managedBeacon;
-        this.mFragment = fragment;
+        this.mContext = context;
     }
 
     public String getRssi() {
-        return String.format("%d", mManagedBeacon.getRssi());
+        return mContext.getString(R.string.mv_value_dbm, mManagedBeacon.getRssi());
     }
 
     public String getTxPower() {
-        return String.format("%d", mManagedBeacon.getTxPower());
+        return mContext.getString(R.string.mv_value_dbm, mManagedBeacon.getTxPower());
     }
 
     public String getId() {
@@ -56,12 +57,12 @@ public class BeaconViewModel extends BaseObservable {
     }
 
     public String getDistance() {
-        return BeaconUtil.getRoundedDistanceString(mManagedBeacon.getDistance());
+        return mContext.getString(R.string.mv_value_metres,
+                BeaconUtil.getRoundedDistanceString(mManagedBeacon.getDistance()));
     }
 
     public String getName() {
-        return (mManagedBeacon.getBluetoothName() == null || mManagedBeacon.getBluetoothName().isEmpty()) ? mManagedBeacon.getBluetoothAddress() :
-                mManagedBeacon.getBluetoothName();
+        return BeaconUtil.getDisplayName(mManagedBeacon);
     }
 
     public String getSeenSince() {
@@ -80,16 +81,48 @@ public class BeaconViewModel extends BaseObservable {
         if (isLostBeacon()) {
             return getSeenSince();
         }
-        return mFragment.getString(BeaconUtil.getProximityResourceId(BeaconUtil.getProximity(mManagedBeacon.getDistance())));
+        return mContext.getString(BeaconUtil.getProximityResourceId(BeaconUtil.getProximity(mManagedBeacon.getDistance())));
     }
 
-    public int getProximityColor() {
-        if (isLostBeacon()) {
-            return ContextCompat.getColor(mFragment.getActivity(), R.color.hn_orange_dark);
+    /** The distance stands out only while it is up to date. */
+    public int getDistanceColor() {
+        int color = isLostBeacon() ? com.google.android.material.R.attr.colorOnSurfaceVariant
+                : androidx.appcompat.R.attr.colorPrimary;
+        return MaterialColors.getColor(mContext, color, BeaconViewModel.class.getName());
+    }
+
+    /** For example "iBeacon, last seen 3 hours ago". */
+    public String getTypeAndLastSeen() {
+        long now = System.currentTimeMillis();
+        long lastSeen = mManagedBeacon.getTimeLastSeen();
+        String when;
+        if (now - lastSeen < DateUtils.MINUTE_IN_MILLIS) {
+            when = mContext.getString(R.string.mv_just_now);
+        } else {
+            when = DateUtils.getRelativeTimeSpanString(lastSeen, now, DateUtils.MINUTE_IN_MILLIS).toString();
+            if (now - lastSeen < DateUtils.WEEK_IN_MILLIS) {
+                // "Yesterday" is in the middle of a sentence here. Older times are dates: "Mar 5".
+                when = when.substring(0, 1).toLowerCase(Locale.getDefault()) + when.substring(1);
+            }
         }
-        return ContextCompat.getColor(mFragment.getActivity(), android.R.color.tab_indicator_text);
+        return mContext.getString(R.string.mv_type_and_last_seen, getBeaconType(), when);
     }
 
+    /** What identifies the beacon, with one line for its long id and one for the short ones. */
+    public String getIdentifiers() {
+        String text = identifier(getNameUuid(), getUuid());
+        if (visibilityMajor() == View.VISIBLE) {
+            text += "\n" + identifier(getNameMajor(), getMajor());
+        }
+        if (visibilityMinor() == View.VISIBLE) {
+            text += ", " + identifier(getNameMinor(), getMinor());
+        }
+        return text;
+    }
+
+    private String identifier(String name, String value) {
+        return mContext.getString(R.string.mv_identifier, name, value);
+    }
 
     public int visibilityMajor() {
         return (mManagedBeacon.isEddyStoneURL()) ? View.GONE : View.VISIBLE;
@@ -100,7 +133,7 @@ public class BeaconViewModel extends BaseObservable {
     }
 
     public String getUuid() {
-        if (mManagedBeacon.getType() == DetectedBeacon.TYPE_EDDYSTONE_URL) {
+        if (mManagedBeacon.isEddyStoneURL()) {
             return mManagedBeacon.getEddystoneURL();
         }
         return mManagedBeacon.getUUID();
@@ -115,29 +148,21 @@ public class BeaconViewModel extends BaseObservable {
     }
 
     public String getNameUuid() {
-
-        switch (mManagedBeacon.getType()) {
-            case DetectedBeacon.TYPE_EDDYSTONE_URL:
-                return mFragment.getString(R.string.mv_text_url);
-            case DetectedBeacon.TYPE_EDDYSTONE_UID:
-                return mFragment.getString(R.string.mv_text_namespace);
-            default:
-                return mFragment.getString(R.string.mv_text_uuid);
+        if (mManagedBeacon.isEddyStoneURL()) {
+            return mContext.getString(R.string.mv_text_url);
         }
+        if (mManagedBeacon.isEddyStoneUID()) {
+            return mContext.getString(R.string.mv_text_namespace);
+        }
+        return mContext.getString(R.string.mv_text_uuid);
     }
 
     public String getNameMajor() {
-
-        switch (mManagedBeacon.getType()) {
-            case DetectedBeacon.TYPE_EDDYSTONE_UID:
-                return mFragment.getString(R.string.mv_text_instance);
-            default:
-                return mFragment.getString(R.string.mv_text_major);
-        }
+        return mContext.getString(mManagedBeacon.isEddyStoneUID() ? R.string.mv_text_instance : R.string.mv_text_major);
     }
 
     public String getNameMinor() {
-        return mFragment.getString(R.string.mv_text_minor);
+        return mContext.getString(R.string.mv_text_minor);
     }
 
 

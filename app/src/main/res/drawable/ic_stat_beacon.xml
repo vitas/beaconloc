@@ -1,0 +1,21 @@
+<!-- Status bar icon. Android uses only its shape, so it must stay a white silhouette. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <path
+        android:pathData="M19.36,4.38A9.9,9.9 0 0 1 19.36,17.62M4.64,17.62A9.9,9.9 0 0 1 4.64,4.38"
+        android:strokeWidth="1.9"
+        android:strokeColor="@android:color/white"
+        android:strokeLineCap="round" />
+    <group
+        android:scaleX="0.86"
+        android:scaleY="0.86"
+        android:translateX="1.68"
+        android:translateY="0.88">
+        <path
+            android:fillColor="@android:color/white"
+            android:pathData="M12,2C8.13,2 5,5.13 5,9c0,5.25 7,13 7,13s7,-7.75 7,-13c0,-3.87 -3.13,-7 -7,-7zM12,11.5c-1.38,0 -2.5,-1.12 -2.5,-2.5s1.12,-2.5 2.5,-2.5 2.5,1.12 2.5,2.5 -1.12,2.5 -2.5,2.5z" />
+    </group>
+</vector>

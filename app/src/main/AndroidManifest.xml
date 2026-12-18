@@ -54,7 +54,9 @@
         <activity
             android:name=".ui.activity.BeaconActionActivity"
             android:exported="false"
-            android:label="@string/title_activity_beacon" />
+            android:label="@string/title_activity_beacon"
+            android:theme="@style/AppTheme.NoActionBar"
+            android:windowSoftInputMode="adjustResize|stateHidden" />
         <receiver
             android:name=".receiver.StopScanReceiver"
             android:exported="false">

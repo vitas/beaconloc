@@ -1,261 +1,178 @@
 <?xml version="1.0" encoding="utf-8"?>
-<layout xmlns:android="http://schemas.android.com/apk/res/android">
+<layout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
 
     <data>
+
         <variable
             name="viewModel"
             type="com.samebits.beacon.locator.viewModel.DetectedBeaconViewModel" />
     </data>
 
-    <FrameLayout
-        android:id="@+id/content_view"
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/card_view"
+        style="@style/BeaconCard"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:longClickable="true"
-        android:onClick="@{viewModel.onClickBeacon}"
-        android:background="@color/bg_light_grey">
+        android:layout_marginBottom="8dp"
+        android:onClick="@{viewModel.onClickBeacon}">
 
         <LinearLayout
-            android:id="@+id/container_view"
-            android:layout_width="fill_parent"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="0.8"
-            android:orientation="vertical">
+            android:orientation="vertical"
+            android:padding="16dp">
 
             <LinearLayout
-                android:id="@+id/beacon_item_view_header"
-                android:layout_width="fill_parent"
+                android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginLeft="12dp"
-                android:layout_marginRight="12dp"
-                android:layout_centerVertical="true"
                 android:orientation="horizontal">
 
                 <TextView
-                    android:id="@+id/beacon_item_uuid_label"
-                    android:layout_width="wrap_content"
+                    android:id="@+id/beacon_name"
+                    android:layout_width="0dp"
                     android:layout_height="wrap_content"
-                    android:layout_marginRight="4dp"
-                    android:text="@{viewModel.nameUuid}"
-                    android:textSize="@dimen/text_extra_small_body" />
+                    android:layout_marginEnd="16dp"
+                    android:layout_weight="1"
+                    android:text="@{viewModel.name}"
+                    android:textAppearance="?attr/textAppearanceTitleMedium"
+                    tools:text="Front door" />
 
                 <TextView
-                    android:id="@+id/beacon_item_uuid_value"
+                    android:id="@+id/beacon_distance"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="@{viewModel.uuid}"
-                    android:textSize="@dimen/text_small_body" />
+                    android:fontFeatureSettings="tnum"
+                    android:text="@{viewModel.distance}"
+                    android:textAppearance="?attr/textAppearanceTitleLarge"
+                    android:textColor="@{viewModel.distanceColor}"
+                    tools:text="0.40 m" />
             </LinearLayout>
 
             <LinearLayout
-                android:id="@+id/beacon_item_view"
-                android:layout_width="fill_parent"
-                android:layout_height="fill_parent"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:id="@+id/beacon_type"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="16dp"
+                    android:layout_weight="1"
+                    android:text="@{viewModel.beaconType}"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    tools:text="iBeacon" />
+
+                <TextView
+                    android:id="@+id/beacon_proximity"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="@{viewModel.proximity}"
+                    android:textAppearance="?attr/textAppearanceBodyMedium"
+                    android:textColor="?attr/colorOnSurfaceVariant"
+                    tools:text="Immediate" />
+            </LinearLayout>
+
+            <!-- Columns of one width, so that the values line up from card to card. -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="12dp"
                 android:baselineAligned="false"
-                android:orientation="horizontal"
-                android:paddingBottom="6dp"
-                android:paddingLeft="12dp"
-                android:paddingRight="12dp"
-                android:paddingTop="1dp">
+                android:orientation="horizontal">
 
                 <LinearLayout
-                    android:layout_width="fill_parent"
+                    android:layout_width="@dimen/readout_column_width"
                     android:layout_height="wrap_content"
-                    android:layout_weight="0.8"
-                    android:orientation="vertical">
-
-                    <LinearLayout
-                        android:layout_width="fill_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/beacon_item_rssi_label"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/mv_text_rssi"
-                            android:textSize="@dimen/text_extra_small_body" />
-
-                        <TextView
-                            android:id="@+id/beacon_item_proximity"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
-                            android:text="@{viewModel.proximity}"
-                            android:textColor="@{viewModel.proximityColor}"
-                            android:textSize="@dimen/text_extra_small_body" />
-                    </LinearLayout>
-
-                    <LinearLayout
-                        android:layout_width="fill_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/beacon_item_rssi_value"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="6dp"
-                            android:text="@{viewModel.rssi}"
-                            android:textColor="@{viewModel.proximityColor}"
-                            android:textSize="@dimen/text_headline_large" />
-
-                        <TextView
-                            android:id="@+id/beacon_item_rssi_unit"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/mv_text_rssi_unit"
-                            android:textSize="@dimen/text_body" />
-                    </LinearLayout>
+                    android:orientation="vertical"
+                    android:paddingEnd="8dp">
 
                     <TextView
-                        android:id="@+id/beacon_item_type"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="@{viewModel.beaconType}"
-                        android:textSize="@dimen/text_small_body" />
+                        style="@style/ReadoutLabel"
+                        android:text="@string/mv_text_rssi" />
+
+                    <TextView
+                        android:id="@+id/beacon_rssi"
+                        style="@style/ReadoutValue"
+                        android:text="@{viewModel.rssi}"
+                        tools:text="-64 dBm" />
                 </LinearLayout>
 
                 <LinearLayout
-                    android:layout_width="fill_parent"
+                    android:layout_width="@dimen/readout_column_width"
                     android:layout_height="wrap_content"
-                    android:layout_weight="1.0"
-                    android:orientation="vertical">
+                    android:orientation="vertical"
+                    android:paddingEnd="8dp">
 
                     <TextView
-                        android:id="@+id/beacon_item_tx_label"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/mv_text_txpower"
-                        android:textSize="@dimen/text_extra_small_body" />
-
-                    <LinearLayout
-                        android:layout_width="fill_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/beacon_item_tx_value"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="3dp"
-                            android:text="@{viewModel.txPower}"
-                            android:textSize="@dimen/text_extra_small_body" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/mv_text_rssi_unit"
-                            android:textSize="@dimen/text_small_body" />
-                    </LinearLayout>
+                        style="@style/ReadoutLabel"
+                        android:text="@string/mv_text_txpower" />
 
                     <TextView
-                        android:id="@+id/beacon_item_distance_label"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/mv_text_distance"
-                        android:textSize="@dimen/text_extra_small_body" />
-
-                    <LinearLayout
-                        android:layout_width="fill_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal">
-
-                        <TextView
-                            android:id="@+id/beacon_item_distance_value"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginEnd="3dp"
-                            android:text="@{viewModel.distance}"
-                            android:textSize="@dimen/text_extra_small_body" />
-
-                        <TextView
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="@string/mv_text_distance_unit"
-                            android:textSize="@dimen/text_small_body" />
-                    </LinearLayout>
+                        android:id="@+id/beacon_tx"
+                        style="@style/ReadoutValue"
+                        android:text="@{viewModel.txPower}"
+                        tools:text="-59 dBm" />
                 </LinearLayout>
 
                 <LinearLayout
-                    android:layout_width="fill_parent"
+                    android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_weight="0.8"
-                    android:orientation="vertical">
+                    android:minWidth="@dimen/readout_column_width"
+                    android:orientation="vertical"
+                    android:paddingEnd="8dp"
+                    android:visibility="@{viewModel.visibilityMajor}">
 
                     <TextView
-                        android:id="@+id/beacon_item_id_label"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@string/mv_text_name"
-                        android:textSize="@dimen/text_small_body" />
+                        android:id="@+id/beacon_major_label"
+                        style="@style/ReadoutLabel"
+                        android:text="@{viewModel.nameMajor}"
+                        tools:text="Major" />
 
                     <TextView
-                        android:id="@+id/beacon_item_id1_value"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="@{viewModel.name}"
-                        android:textSize="@dimen/text_small_body" />
+                        android:id="@+id/beacon_major"
+                        style="@style/ReadoutValue"
+                        android:text="@{viewModel.major}"
+                        tools:text="1" />
+                </LinearLayout>
 
-                    <LinearLayout
-                        android:id="@+id/beacon_major_minor_container"
-                        android:layout_width="fill_parent"
-                        android:layout_height="wrap_content"
-                        android:baselineAligned="false"
-                        android:orientation="horizontal">
+                <LinearLayout
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:orientation="vertical"
+                    android:visibility="@{viewModel.visibilityMinor}">
 
-                        <LinearLayout
-                            android:layout_width="fill_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1.0"
-                            android:orientation="vertical"
-                            android:visibility="@{viewModel.visibilityMajor}">
+                    <TextView
+                        style="@style/ReadoutLabel"
+                        android:text="@{viewModel.nameMinor}"
+                        tools:text="Minor" />
 
-                            <TextView
-                                android:id="@+id/beacon_item_major_label"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@{viewModel.nameMajor}"
-                                android:textSize="@dimen/text_extra_small_body" />
-
-                            <TextView
-                                android:id="@+id/beacon_item_id2_value"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginEnd="12dp"
-                                android:text="@{viewModel.major}"
-                                android:textSize="@dimen/text_small_body" />
-                        </LinearLayout>
-
-                        <LinearLayout
-                            android:id="@+id/beacon_minor_container"
-                            android:layout_width="fill_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1.0"
-                            android:orientation="vertical"
-                            android:visibility="@{viewModel.visibilityMinor}">
-
-                            <TextView
-                                android:id="@+id/beacon_item_minor_label"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="@{viewModel.nameMinor}"
-                                android:textSize="@dimen/text_extra_small_body" />
-
-                            <TextView
-                                android:id="@+id/beacon_item_id3_value"
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginEnd="12dp"
-                                android:text="@{viewModel.minor}"
-                                android:textSize="@dimen/text_small_body" />
-                        </LinearLayout>
-                    </LinearLayout>
+                    <TextView
+                        android:id="@+id/beacon_minor"
+                        style="@style/ReadoutValue"
+                        android:text="@{viewModel.minor}"
+                        tools:text="101" />
                 </LinearLayout>
             </LinearLayout>
+
+            <TextView
+                android:id="@+id/beacon_uuid_label"
+                style="@style/ReadoutLabel"
+                android:layout_marginTop="8dp"
+                android:text="@{viewModel.nameUuid}"
+                tools:text="UUID" />
+
+            <TextView
+                android:id="@+id/beacon_uuid"
+                style="@style/ReadoutValue"
+                android:text="@{viewModel.uuid}"
+                tools:text="e2c56db5-dffb-48d2-b060-d0f5a71096e0" />
+
         </LinearLayout>
 
-    </FrameLayout>
+    </com.google.android.material.card.MaterialCardView>
 
 </layout>

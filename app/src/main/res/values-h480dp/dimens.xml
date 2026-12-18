@@ -1,0 +1,5 @@
+<resources>
+    <dimen name="empty_mark_size">112dp</dimen>
+    <dimen name="radar_hint_width">464dp</dimen>
+    <dimen name="radar_bottom_space">@dimen/scan_button_space</dimen>
+</resources>

@@ -18,17 +18,19 @@
 
 package com.samebits.beacon.locator.viewModel;
 
-import android.content.Intent;
 import androidx.databinding.BaseObservable;
 import androidx.annotation.NonNull;
+import android.text.TextUtils;
 import android.view.View;
+import android.widget.Checkable;
 
 import com.samebits.beacon.locator.R;
 import com.samebits.beacon.locator.model.ActionBeacon;
-import com.samebits.beacon.locator.ui.activity.BeaconActionActivity;
 import com.samebits.beacon.locator.ui.fragment.TrackedBeaconsFragment;
 import com.samebits.beacon.locator.util.BeaconUtil;
-import com.samebits.beacon.locator.util.Constants;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * Created by vitas on 19/10/15.
@@ -73,45 +75,33 @@ public class ActionBeaconViewModel extends BaseObservable {
         return mFragment.getString(R.string.mv_action_type_none);
     }
 
+    /** When the action runs and what it does, for example "Enters region: Open web page, Notification". */
+    public String getSummary() {
+        List<String> effects = new ArrayList<>();
+        boolean notifies = mActionBeacon.getNotification().isEnabled();
+        if (mActionBeacon.getActionType() != ActionBeacon.ActionType.ACTION_NONE || !notifies) {
+            effects.add(getActionNames());
+        }
+        if (notifies) {
+            effects.add(mFragment.getString(R.string.mv_action_notification));
+        }
+        return mFragment.getString(R.string.mv_action_summary, getEventName(), TextUtils.join(", ", effects));
+    }
+
     public boolean isEnabled() {
         return mActionBeacon.isEnabled();
     }
 
-    public String getEnableStatus() {
-        return mActionBeacon.isEnabled() ? mFragment.getString(R.string.mv_action_status_enable) : mFragment.getString(R.string.mv_action_status_disabled);
-    }
-
     public View.OnClickListener onClickEdit() {
-        return new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                launchActionDetailsActivity();
-            }
-        };
+        return v -> mFragment.editBeaconAction(mActionBeacon);
     }
-
-    protected void launchActionDetailsActivity() {
-        Intent intent = BeaconActionActivity.getStartIntent(mFragment.getActivity());
-        intent.putExtra(Constants.ARG_ACTION_BEACON, mActionBeacon);
-        mFragment.startActivityForResult(intent, Constants.REQ_UPDATED_ACTION_BEACON);
-    }
-
 
     public View.OnClickListener onClickDelete() {
-        return new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                mFragment.removeBeaconAction(mActionBeacon.getBeaconId(), mActionBeacon.getId());
-            }
-        };
+        return v -> mFragment.removeBeaconAction(mActionBeacon);
     }
 
+    /** The switch has already changed by itself, so it is not bound two-way. */
     public View.OnClickListener onClickEnable() {
-        return new View.OnClickListener() {
-            @Override
-            public void onClick(View v) {
-                mFragment.enableBeaconAction(mActionBeacon.getBeaconId(), mActionBeacon.getId(), !mActionBeacon.isEnabled());
-            }
-        };
+        return v -> mFragment.enableBeaconAction(mActionBeacon, ((Checkable) v).isChecked());
     }
 }

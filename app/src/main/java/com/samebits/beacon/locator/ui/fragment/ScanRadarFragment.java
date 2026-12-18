@@ -18,135 +18,109 @@
 
 package com.samebits.beacon.locator.ui.fragment;
 
-import android.hardware.Sensor;
-import android.hardware.SensorManager;
 import android.os.Bundle;
-import androidx.appcompat.app.ActionBar;
-import androidx.appcompat.app.AppCompatActivity;
-import androidx.appcompat.widget.Toolbar;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.ViewGroup;
 import android.widget.TextView;
 
 import com.samebits.beacon.locator.R;
+import com.samebits.beacon.locator.model.DetectedBeacon;
+import com.samebits.beacon.locator.ui.view.RadarPlot;
 import com.samebits.beacon.locator.ui.view.RadarScanView;
 
 import org.altbeacon.beacon.Beacon;
+import org.altbeacon.beacon.Region;
 
+import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
+import java.util.List;
 
 
 public class ScanRadarFragment extends ScanFragment {
 
-    Toolbar mToolbar;
-    RadarScanView mRadar;
-    TextView mDistView;
-
-    SensorManager mSensorManager;
-    Sensor accSensor;
-    Sensor magnetSensor;
+    private final RadarPlot mPlot = new RadarPlot();
+    private RadarScanView mRadar;
+    private TextView mHint;
 
     public static ScanRadarFragment newInstance() {
-        ScanRadarFragment assetsFragment = new ScanRadarFragment();
-        return assetsFragment;
+        return new ScanRadarFragment();
     }
 
     @Override
     public void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        mSensorManager = (SensorManager) getActivity().getSystemService(getActivity().SENSOR_SERVICE);
-        accSensor = mSensorManager.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
-        magnetSensor = mSensorManager.getDefaultSensor(Sensor.TYPE_MAGNETIC_FIELD);
+        setRetainInstance(true);
     }
 
     @Override
     public View onCreateView(LayoutInflater inflater, ViewGroup container, Bundle savedInstanceState) {
         View fragmentView = inflater.inflate(R.layout.fragment_scan_radar, container, false);
-        mToolbar = fragmentView.findViewById(R.id.toolbar);
         mRadar = fragmentView.findViewById(R.id.radar);
-        mDistView = fragmentView.findViewById(R.id.distance);
-
-        setupToolbar();
-
-        mRadar.setUseMetric(true);
-        mRadar.setDistanceView(mDistView);
+        mHint = fragmentView.findViewById(R.id.radar_hint);
+        updateViews();
 
         return fragmentView;
-    }
-
-    @Override
-    public void onPause() {
-        mSensorManager.unregisterListener(mRadar, accSensor);
-        mSensorManager.unregisterListener(mRadar, magnetSensor);
-        super.onPause();
-    }
-
-    @Override
-    public void onStop() {
-        mRadar.stopSweep();
-        super.onStop();
-    }
-
-    @Override
-    public void startScan() {
-        super.startScan();
-        mRadar.startSweep();
-    }
-
-    @Override
-    public void stopScan() {
-        super.stopScan();
-        mRadar.stopSweep();
     }
 
     @Override
     public void onResume() {
         super.onResume();
         if (mBeaconManager.isBound(this)) mBeaconManager.setBackgroundMode(false);
-        mSensorManager.registerListener(mRadar, accSensor, SensorManager.SENSOR_DELAY_GAME);
-        mSensorManager.registerListener(mRadar, magnetSensor, SensorManager.SENSOR_DELAY_GAME);
     }
 
-    private void setupToolbar() {
-        ((AppCompatActivity) getActivity()).setSupportActionBar(mToolbar);
-        ActionBar actionBar = ((AppCompatActivity) getActivity()).getSupportActionBar();
-        if (actionBar != null) {
-            // actionBar.setDisplayShowTitleEnabled(true);
-            mToolbar.setSubtitle(R.string.title_fragment_radar_beacons);
+    @Override
+    protected void clearResults() {
+        mPlot.clear();
+    }
+
+    @Override
+    protected void onScanStateChanged() {
+        super.onScanStateChanged();
+        updateViews();
+    }
+
+    private void updateViews() {
+        List<RadarPlot.Blip> blips = mPlot.getBlips();
+        mRadar.show(blips);
+        mRadar.setScanning(isScanning);
+
+        if (!blips.isEmpty()) {
+            mHint.setText(R.string.radar_hint);
+        } else if (isScanning) {
+            mHint.setText(R.string.empty_scan_searching_title);
+        } else {
+            mHint.setText(R.string.radar_idle);
         }
-    }
-
-    @Override
-    public void onDestroyView() {
-        super.onDestroyView();
-    }
-
-    @Override
-    public void onCanScan() {
-        // startScan();
-    }
-
-
-    @Override
-    public void updateBeaconList(final Collection<Beacon> beacons, final org.altbeacon.beacon.Region region) {
-        //update list, even nothing
     }
 
     @Override
     public void updateBeaconList(final Collection<Beacon> beacons) {
-        if (mRadar == null || beacons.size() == 0) {
-            return;
+        long now = System.currentTimeMillis();
+        List<DetectedBeacon> heard = new ArrayList<>();
+        for (Beacon beacon : beacons) {
+            DetectedBeacon detected = new DetectedBeacon(beacon);
+            detected.setTimeLastSeen(now);
+            heard.add(detected);
         }
+        updatePlot(heard, now);
+    }
+
+    @Override
+    public void updateBeaconList(final Collection<Beacon> beacons, final Region region) {
+        // Nothing was heard. Beacons that stay quiet fade.
+        updatePlot(Collections.emptyList(), System.currentTimeMillis());
+    }
+
+    private void updatePlot(final Collection<DetectedBeacon> heard, final long now) {
         if (getActivity() != null) {
-            getActivity().runOnUiThread(new Runnable() {
-                public void run() {
-                    if (mRadar != null) {
-                        mRadar.onDetectedBeacons(beacons);
-                    }
+            getActivity().runOnUiThread(() -> {
+                if (getActivity() != null) {
+                    mPlot.update(heard, now);
+                    updateViews();
                 }
             });
         }
     }
-
 }

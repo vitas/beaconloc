@@ -1,0 +1,5 @@
+<resources>
+    <style name="RadarPage">
+        <item name="android:orientation">vertical</item>
+    </style>
+</resources>

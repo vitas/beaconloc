@@ -18,30 +18,30 @@
 
 package com.samebits.beacon.locator.ui.adapter;
 
+import android.view.LayoutInflater;
+import android.view.ViewGroup;
+
 import androidx.databinding.DataBindingUtil;
 import androidx.recyclerview.widget.RecyclerView;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.ViewGroup;
 
 import com.samebits.beacon.locator.R;
 import com.samebits.beacon.locator.databinding.ItemDetectedBeaconBinding;
 import com.samebits.beacon.locator.model.DetectedBeacon;
+import com.samebits.beacon.locator.model.IManagedBeacon;
 import com.samebits.beacon.locator.ui.fragment.BeaconFragment;
 import com.samebits.beacon.locator.viewModel.DetectedBeaconViewModel;
 
 import org.altbeacon.beacon.Beacon;
 
 import java.util.Collection;
-import java.util.Iterator;
 
 /**
  * Created by vitas on 09/12/2015.
  */
 public class DetectedBeaconAdapter extends BeaconAdapter<DetectedBeaconAdapter.BindingHolder> {
 
-    public DetectedBeaconAdapter(BeaconFragment fragment) {
-        mFragment = fragment;
+    public DetectedBeaconAdapter(BeaconFragment fragment, OnBeaconMenuListener menuListener) {
+        super(fragment, menuListener);
     }
 
     @Override
@@ -55,25 +55,17 @@ public class DetectedBeaconAdapter extends BeaconAdapter<DetectedBeaconAdapter.B
     }
 
     @Override
-    public void onBindViewHolder(BindingHolder holder, final int position) {
+    public void onBindViewHolder(BindingHolder holder, int position) {
         ItemDetectedBeaconBinding beaconBinding = holder.binding;
-        holder.setOnLongClickListener(new View.OnLongClickListener() {
-            @Override
-            public boolean onLongClick(View v) {
-                if (onBeaconLongClickListener != null) {
-                    onBeaconLongClickListener.onBeaconLongClick(position);
-                }
-                return false;
-            }
-        });
-        beaconBinding.setViewModel(new DetectedBeaconViewModel(mFragment, (DetectedBeacon) getItem(position)));
+        IManagedBeacon beacon = getItem(position);
+        openMenuOnLongPress(beaconBinding.cardView, beacon, beaconBinding.cardView);
+        beaconBinding.setViewModel(new DetectedBeaconViewModel(mFragment, beacon));
+        beaconBinding.executePendingBindings();
     }
 
-
     public void insertBeacons(Collection<Beacon> beacons) {
-        Iterator<Beacon> iterator = beacons.iterator();
-        while (iterator.hasNext()) {
-            DetectedBeacon dBeacon = new DetectedBeacon(iterator.next());
+        for (Beacon beacon : beacons) {
+            DetectedBeacon dBeacon = new DetectedBeacon(beacon);
             dBeacon.setTimeLastSeen(System.currentTimeMillis());
             this.mBeacons.put(dBeacon.getId(), dBeacon);
         }
@@ -81,15 +73,11 @@ public class DetectedBeaconAdapter extends BeaconAdapter<DetectedBeaconAdapter.B
     }
 
     public static class BindingHolder extends RecyclerView.ViewHolder {
-        private ItemDetectedBeaconBinding binding;
+        private final ItemDetectedBeaconBinding binding;
 
         public BindingHolder(ItemDetectedBeaconBinding binding) {
-            super(binding.contentView);
+            super(binding.cardView);
             this.binding = binding;
-        }
-
-        public void setOnLongClickListener(View.OnLongClickListener listener) {
-            binding.contentView.setOnLongClickListener(listener);
         }
     }
 

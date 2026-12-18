@@ -66,7 +66,7 @@ Extend the URL action with an optional method (`GET` / `POST` / `PUT`) and a bod
 
 ### F4. Action log (P1, M)
 
-A new "Event log" screen in the navigation drawer. It lists the last 200 events with time, beacon, event type, action type, result (OK / error message), and whether the action ran in the background or from Test.
+A new "Event log" screen, the fourth tab of the bottom navigation. It lists the last 200 events with time, beacon, event type, action type, result (OK / error message), and whether the action ran in the background or from Test.
 
 - New `event_log` table. This is the app's first schema migration: `DATABASE_VERSION` goes from 1 to 2, `onUpgrade()` gets a real implementation (`CREATE TABLE IF NOT EXISTS`, no data loss), and a new upgrade test is added. Rows are trimmed on insert.
 - `ActionExecutor.storeAndExecute()` writes a log entry, including failures that are currently only sent to `Log.d`.
