@@ -38,10 +38,11 @@ Please, do hesitate to contact us if you have some ideas about new features or w
 
 ## Screenshots
 
-<img src="https://cloud.githubusercontent.com/assets/415304/12170836/d8b1c9f2-b544-11e5-9e05-98a850a6a998.png" width="256"><img src="https://cloud.githubusercontent.com/assets/415304/12170835/d8b10616-b544-11e5-8abc-95dad8295b6e.png" width="256">
-<img src="https://cloud.githubusercontent.com/assets/415304/12170832/d8ae2e78-b544-11e5-9376-c8759d08480e.png" width="256"><img src="https://cloud.githubusercontent.com/assets/415304/12170837/d8b27262-b544-11e5-9ae7-ce7e91c6abe9.png" width="256">
-<img src="https://cloud.githubusercontent.com/assets/415304/12170834/d8afe682-b544-11e5-97d4-681f9a045a86.png" width="256"><img src="https://cloud.githubusercontent.com/assets/415304/12170833/d8af3836-b544-11e5-8112-8eda824b22ba.png" width="256">
-<img src="https://cloud.githubusercontent.com/assets/415304/12170838/d8c3fb22-b544-11e5-8ecd-f56ed1f51097.png" width="256">
+<img src="store/google-play/phone/1-scan.png" width="256" alt="Scan list: nearby beacons sorted by distance, each with its type, signal strength and identifiers">
+<img src="store/google-play/phone/2-radar.png" width="256" alt="Radar: the beacons around you, each labelled with its name and distance, on rings at 0.5, 3 and 15 m">
+<img src="store/google-play/phone/3-manage.png" width="256" alt="Manage: your beacons and their actions, such as turning on the hall light when you come home">
+<img src="store/google-play/phone/4-edit-action.png" width="256" alt="Edit action: choose when it runs, what it does and which notification it shows, all on one page">
+<img src="store/google-play/phone/5-radar-dark.png" width="256" alt="The radar in the dark theme, with five beacons labelled by name and distance">
 
 
 ## Build variants (`play` vs `full`)
